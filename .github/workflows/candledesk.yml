@@ -76,4 +76,5 @@ jobs:
       - name: bash -n
         run: for f in deploy/proxmox/*.sh; do bash -n "$f"; done
       - name: shellcheck
-        run: shellcheck -x -s bash deploy/proxmox/*.sh
+        # -P SCRIPTDIR: o lib.sh é procurado ao lado de cada script, não na pasta de trabalho.
+        run: shellcheck -x -P SCRIPTDIR -s bash deploy/proxmox/*.sh
