@@ -73,13 +73,21 @@ jobs:
           FILES=("CandleDesk-Setup-$VERSION.exe" "CandleDesk-Setup-$VERSION.exe.blockmap" "latest.yml")
           ls -la "${FILES[@]}"
 
+          # As notas: a secção desta versão do CHANGELOG.md (é o que a página Versões do
+          # admin mostra), mais uma linha sobre o instalador.
+          NOTES="$RUNNER_TEMP/notes.md"
+          awk -v v="$VERSION" '/^## / { if (on) exit; on = ($2 == v); next } on' ../../../CHANGELOG.md > "$NOTES"
+          [ -s "$NOTES" ] || echo "CandleDesk $VERSION." > "$NOTES"
+          printf '\n---\nInstalador Windows: CandleDesk-Setup-%s.exe. As instalações existentes atualizam-se sozinhas.\n' "$VERSION" >> "$NOTES"
+
           # O release desta versão (histórico). Nunca passa a Latest.
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${FILES[@]}" --clobber
+            gh release edit "$TAG" --notes-file "$NOTES"
           else
             gh release create "$TAG" "${FILES[@]}" --verify-tag --latest=false \
               --title "CandleDesk $VERSION" \
-              --notes "Instalador Windows do CandleDesk $VERSION. As instalações existentes atualizam-se sozinhas."
+              --notes-file "$NOTES"
           fi
 
           # O release fixo que a app consulta. Criado uma vez; depois só se trocam os ficheiros.
