@@ -157,8 +157,18 @@
       "index": "Índices",
       "commodity": "Matérias-primas",
       "fund": "Fundos",
-      "other": "Outros"
-    }
+      "other": "Outros",
+      "futures": "Futuros"
+    },
+    "compareTitle": "Comparar símbolo",
+    "addTitle": "Juntar à watchlist",
+    "allSources": "Todas as fontes",
+    "clear": "Limpar",
+    "loading": "A carregar os símbolos…",
+    "hintCompare": "Enter junta ao gráfico como comparação",
+    "count_one": "{{formatted}} símbolo",
+    "count_other": "{{formatted}} símbolos",
+    "perp": "Perp"
   },
   "tools": {
     "panels": {

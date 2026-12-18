@@ -6,6 +6,7 @@ import { useTools } from '../../Contexts/Tools_Context';
 import { useCharts, useQuotes } from '../../Contexts/Charts_Context';
 import { useDialog } from '../../Contexts/Dialog_Context';
 import Popover from '../../Components/Popover/Popover';
+import Symbol_Logo from '../../Components/Symbol_Logo/Symbol_Logo';
 import { formatPrice, formatSigned, formatVolume } from '../../Service/format';
 
 type SortKey = 'symbol' | 'last' | 'change' | 'changePct';
@@ -196,7 +197,8 @@ const Watchlist_Panel = ({ onAddSymbol }: { onAddSymbol: () => void }) => {
             >
               <span className="wl-symbol">
                 <span className={`flag-bar ${item.flag ? `flag-${item.flag}` : ''}`} />
-                {item.symbol}
+                <Symbol_Logo symbol={item.symbol} size={18} withExchange />
+                <span className="wl-name">{item.symbol.replace(/^[A-Z]+:/, '')}</span>
               </span>
               <span className="num">{quotes[item.symbol] ? formatPrice(quotes[item.symbol].last, charts.symbolInfo(item.symbol)?.precision) : '—'}</span>
               <span className={`num ${tone(quotes[item.symbol]?.change)}`}>
@@ -245,8 +247,11 @@ const Watchlist_Panel = ({ onAddSymbol }: { onAddSymbol: () => void }) => {
       {detailSymbol && (
         <div className="wl-detail">
           <div className="wl-detail-head">
-            <strong>{detailSymbol}</strong>
-            <span className="muted">{[info?.name, info?.exchange].filter(Boolean).join(' · ')}</span>
+            <Symbol_Logo symbol={detailSymbol} info={info} size={32} withExchange />
+            <div className="wl-detail-title">
+              <strong>{detailSymbol.replace(/^[A-Z]+:/, '')}</strong>
+              <span className="muted">{[info?.name, info?.exchange].filter(Boolean).join(' · ')}</span>
+            </div>
           </div>
           {detail && (
             <>

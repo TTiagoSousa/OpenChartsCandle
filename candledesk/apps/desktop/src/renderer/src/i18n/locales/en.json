@@ -157,8 +157,18 @@
       "index": "Indices",
       "commodity": "Commodities",
       "fund": "Funds",
-      "other": "Other"
-    }
+      "other": "Other",
+      "futures": "Futures"
+    },
+    "compareTitle": "Compare symbol",
+    "addTitle": "Add to watchlist",
+    "allSources": "All sources",
+    "clear": "Clear",
+    "loading": "Loading symbols…",
+    "hintCompare": "Enter adds it to the chart as a comparison",
+    "count_one": "{{formatted}} symbol",
+    "count_other": "{{formatted}} symbols",
+    "perp": "Perp"
   },
   "tools": {
     "panels": {

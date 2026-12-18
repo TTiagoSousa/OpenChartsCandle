@@ -187,3 +187,15 @@
     filter: brightness(1.1);
   }
 }
+
+.sym-perp {
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--panel-2);
+  color: var(--soft);
+  font-size: 11px;
+}
+
+.symbol-btn .symbol-logo {
+  margin-right: 2px;
+}

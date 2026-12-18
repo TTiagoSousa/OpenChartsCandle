@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { useWorkspace } from '../../Contexts/Workspace_Context';
 import { useDialog } from '../../Contexts/Dialog_Context';
 import Popover from '../../Components/Popover/Popover';
+import Symbol_Logo from '../../Components/Symbol_Logo/Symbol_Logo';
 import './Top_Bar.scss';
 
 const savedSymbol = (tab: ChartTab): string | null => {
@@ -130,7 +131,7 @@ const Tab_Strip = () => {
             const q = sym ? quotes[sym] : undefined;
             return (
               <>
-                <span className="tab-badge">{(sym ?? tab.name).replace(/^[A-Z]+:/, '').replace(/^\^/, '').charAt(0)}</span>
+                {sym ? <Symbol_Logo symbol={sym} size={16} /> : <span className="tab-badge">{tab.name.charAt(0)}</span>}
                 <span className="chart-tab-name">{sym ? sym.replace(/^[A-Z]+:/, '') : tab.name}</span>
                 {q && <span className="tab-price">{formatPrice(q.last, charts.symbolInfo(sym!)?.precision)}</span>}
                 {q && <span className={`tab-change ${q.changePct >= 0 ? 'up' : 'down'}`}>{formatSigned(q.changePct, 2)}%</span>}

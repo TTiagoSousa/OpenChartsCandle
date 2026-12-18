@@ -13,8 +13,8 @@ import Chart_Grid from './Containers/Chart_Grid/Chart_Grid';
 import Right_Sidebar from './Containers/Right_Sidebar/Right_Sidebar';
 import type { AlertRequest } from './Containers/Right_Sidebar/Alerts_Panel';
 import Settings_Dialog from './Containers/Settings_Dialog/Settings_Dialog';
-import Symbol_Search from './Components/Symbol_Search/Symbol_Search';
-import { ALERT_REQUEST_EVENT } from './Components/Chart_Pane/Chart_Pane';
+import Symbol_Search, { type SearchMode } from './Components/Symbol_Search/Symbol_Search';
+import { ALERT_REQUEST_EVENT, SYMBOL_SEARCH_EVENT, type SymbolSearchRequest } from './Components/Chart_Pane/Chart_Pane';
 import { formatPrice } from './Service/format';
 import './App.scss';
 
@@ -30,7 +30,7 @@ const App = ({ initialConnection }: { initialConnection: ConnectionInfo }) => {
   const tools = useTools();
   const [connection, setConnection] = useState(initialConnection);
   const [settingsOpen, setSettingsOpen] = useState(initialConnection.status === 'expired');
-  const [search, setSearch] = useState<{ mode: 'open' | 'add' } | null>(null);
+  const [search, setSearch] = useState<{ mode: SearchMode; initial?: string; exclude?: string[]; paneId?: string } | null>(null);
   const [alertRequest, setAlertRequest] = useState<AlertRequest | null>(null);
   const [toast, setToast] = useState<typeof tools.lastFired>(null);
 
@@ -45,6 +45,15 @@ const App = ({ initialConnection }: { initialConnection: ConnectionInfo }) => {
     window.addEventListener(ALERT_REQUEST_EVENT, onRequest);
     return () => window.removeEventListener(ALERT_REQUEST_EVENT, onRequest);
   }, [tools]);
+
+  useEffect(() => {
+    const onSearch = (e: Event) => {
+      const req = (e as CustomEvent<SymbolSearchRequest>).detail;
+      setSearch({ mode: req.purpose === 'compare' ? 'compare' : 'open', initial: req.query, exclude: req.exclude, paneId: req.paneId });
+    };
+    window.addEventListener(SYMBOL_SEARCH_EVENT, onSearch);
+    return () => window.removeEventListener(SYMBOL_SEARCH_EVENT, onSearch);
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = settings.theme;
@@ -109,10 +118,17 @@ const App = ({ initialConnection }: { initialConnection: ConnectionInfo }) => {
       {search && (
         <Symbol_Search
           mode={search.mode}
+          initial={search.initial}
+          exclude={search.exclude}
           onClose={() => setSearch(null)}
           onPick={(symbol, alsoAdd) => {
+            const target = search.paneId ? charts.terminalOf(search.paneId) : charts.activeTerminal();
             if (search.mode === 'add' || alsoAdd) tools.addSymbol(symbol);
-            if (search.mode === 'open') charts.openSymbol(symbol);
+            if (search.mode === 'open') {
+              if (target) void target.setSymbol(symbol).catch(() => undefined);
+              else charts.openSymbol(symbol);
+            }
+            if (search.mode === 'compare') target?.addCompare(symbol);
             setSearch(null);
           }}
         />

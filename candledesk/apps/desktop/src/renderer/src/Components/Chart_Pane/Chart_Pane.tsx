@@ -8,6 +8,15 @@ import './Chart_Pane.scss';
 /** O gráfico pediu um alerta (botão + do eixo, menu ou Alt+A): a app abre o formulário. */
 export const ALERT_REQUEST_EVENT = 'candledesk:alert-request';
 
+/** O gráfico pediu a pesquisa de símbolo (escrever no gráfico, clicar no símbolo, Comparar). */
+export const SYMBOL_SEARCH_EVENT = 'candledesk:symbol-search';
+export interface SymbolSearchRequest {
+  paneId: string;
+  query: string;
+  purpose: 'symbol' | 'compare';
+  exclude: string[];
+}
+
 export interface PaneEvents {
   onReady: (paneId: string, terminal: Terminal) => void;
   onGone: (paneId: string) => void;
@@ -59,6 +68,8 @@ const Chart_Pane = ({ paneId, area, hidden = false, theme, compact, active, onFo
       topbar: false,
       leftToolbar: false,
       timeframeSelector: false,
+      onSymbolSearch: (req) =>
+        window.dispatchEvent(new CustomEvent<SymbolSearchRequest>(SYMBOL_SEARCH_EVENT, { detail: { paneId, ...req } })),
       compact,
       brand: null,
     });

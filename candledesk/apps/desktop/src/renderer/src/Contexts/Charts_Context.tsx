@@ -14,6 +14,8 @@ interface ChartsApi {
   notifySymbol: (paneId: string, symbol: string) => void;
   notifyTimeframe: (paneId: string, timeframe: string) => void;
   activeTerminal: () => Terminal | null;
+  /** O terminal de um gráfico (para responder a um pedido vindo dele). */
+  terminalOf: (paneId: string) => Terminal | null;
   /** Abre o símbolo no gráfico ativo. */
   openSymbol: (symbol: string) => void;
   maximized: string | null;
@@ -43,10 +45,13 @@ export function ChartsProvider({ children }: { children: ReactNode }) {
     setActiveTimeframe(t ? t.timeframe.id : null);
   }, []);
 
+  // Milhares de símbolos: procurar por id num Map, não com find em cada linha das listas.
+  const byId = useMemo(() => new Map(symbols.map((s) => [s.symbol, s])), [symbols]);
+
   const api = useMemo<ChartsApi>(
     () => ({
       symbols,
-      symbolInfo: (symbol) => symbols.find((s) => s.symbol === symbol),
+      symbolInfo: (symbol) => byId.get(symbol),
       activePane,
       activeSymbol,
       activeTimeframe,
@@ -68,6 +73,7 @@ export function ChartsProvider({ children }: { children: ReactNode }) {
         if (paneId === activeRef.current) setActiveTimeframe(timeframe);
       },
       activeTerminal: () => (activeRef.current ? (terminals.current.get(activeRef.current) ?? null) : null),
+      terminalOf: (paneId) => terminals.current.get(paneId) ?? null,
       openSymbol: (symbol) => {
         const t = activeRef.current ? terminals.current.get(activeRef.current) : undefined;
         if (t) void t.setSymbol(symbol).catch(() => undefined);

@@ -1,4 +1,5 @@
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { createRequire } from 'node:module';
 import { defineConfig } from 'electron-vite';
 import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
@@ -11,6 +12,9 @@ const csp = (): Plugin => ({
   transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' }],
 });
 
+// Os logótipos das moedas (cryptocurrency-icons, CC0): vão no build como ficheiros da app.
+const coinIcons = resolve(dirname(createRequire(import.meta.url).resolve('cryptocurrency-icons/package.json')), 'svg/color');
+
 // O código partilhado vai dentro do bundle do processo principal: a app instalada não precisa
 // de node_modules (o electron-builder não tem de lidar com os workspaces do npm).
 const bundled = { externalizeDeps: { exclude: ['@candledesk/shared'] } };
@@ -21,6 +25,7 @@ export default defineConfig({
   preload: { build: { ...bundled } },
   renderer: {
     root: resolve(__dirname, 'src/renderer'),
+    resolve: { alias: { '@coin-icons': coinIcons } },
     build: { rollupOptions: { input: resolve(__dirname, 'src/renderer/index.html') } },
     server: { port: 5410, strictPort: true },
     plugins: [react(), csp()],

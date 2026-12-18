@@ -184,6 +184,11 @@
 }
 
 .wl-symbol {
+  min-width: 0;
+  .wl-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
   display: flex;
   align-items: center;
   gap: 6px;
@@ -272,8 +277,14 @@ $flags: (
 
 .wl-detail-head {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: center;
+  gap: 10px;
+  .wl-detail-title {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
   strong {
     font-size: 14px;
   }

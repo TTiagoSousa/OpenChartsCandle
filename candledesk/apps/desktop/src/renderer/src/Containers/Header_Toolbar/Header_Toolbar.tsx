@@ -11,6 +11,7 @@ import { formatPrice, formatSigned } from '../../Service/format';
 import Popover from '../../Components/Popover/Popover';
 import Layout_Picker from '../../Components/Layout_Picker/Layout_Picker';
 import Svg_Icon from '../../Components/Svg_Icon/Svg_Icon';
+import Symbol_Logo from '../../Components/Symbol_Logo/Symbol_Logo';
 import './Header_Toolbar.scss';
 
 interface Props {
@@ -21,10 +22,12 @@ interface Props {
 }
 
 /** O nome curto do símbolo, como no TradingView: sem o prefixo da fonte e com a moeda à parte. */
-export const splitSymbol = (symbol: string): { base: string; quote: string } => {
+export const splitSymbol = (symbol: string): { base: string; quote: string; perp: boolean } => {
   const bare = symbol.replace(/^[A-Z]+:/, '');
-  const m = /^(.+?)[-/]?(USDT|USDC|USD|EUR|BTC)$/.exec(bare);
-  return m && !bare.includes('=') && !bare.startsWith('^') ? { base: m[1], quote: m[2] } : { base: bare, quote: '' };
+  const perp = /\.P$|-SWAP$/.test(bare);
+  const core = bare.replace(/\.P$|-SWAP$/, '');
+  const m = /^(.+?)[-/]?(USDT|USDC|FDUSD|USD|EUR|GBP|BTC|ETH)$/.exec(core);
+  return m && !core.includes('=') && !core.startsWith('^') ? { base: m[1], quote: m[2], perp } : { base: core, quote: '', perp };
 };
 
 const Header_Toolbar = ({ connection, onSearch, onAlert, onSettings }: Props) => {
@@ -64,9 +67,10 @@ const Header_Toolbar = ({ connection, onSearch, onAlert, onSettings }: Props) =>
   return (
     <div className="header-toolbar" role="toolbar">
       <button className="hb symbol-btn" onClick={onSearch} title={t('search.title')}>
-        <span className="sym-badge">{name?.base.charAt(0) ?? '?'}</span>
+        {chart.symbol ? <Symbol_Logo symbol={chart.symbol} info={info} size={22} withExchange /> : <span className="sym-badge">?</span>}
         <strong>{name?.base ?? '—'}</strong>
         {name?.quote && <span className="sym-quote">/{name.quote}</span>}
+        {name?.perp && <span className="sym-perp">{t('search.perp')}</span>}
       </button>
       {quote && (
         <span className="hb-quote">
