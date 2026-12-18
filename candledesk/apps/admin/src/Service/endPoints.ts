@@ -83,6 +83,35 @@ export interface UserSummary {
   }[];
 }
 
+export interface ReleaseRow {
+  tag: string;
+  version: string;
+  title: string;
+  date: string;
+  notes: string;
+  url: string;
+  installed: boolean;
+  newer: boolean;
+}
+
+export interface ReleaseList {
+  installed: string;
+  updatesEnabled: boolean;
+  offline: boolean;
+  releases: ReleaseRow[];
+}
+
+export interface UpdateStatus {
+  state: 'idle' | 'queued' | 'running' | 'success' | 'failed';
+  target: string | null;
+  from: string | null;
+  step: string | null;
+  message: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  log: string[];
+}
+
 export const api = {
   login: (username: string, password: string) => http.post<Me>('/auth/login', { username, password }),
   logout: () => http.post('/auth/logout'),
@@ -92,6 +121,9 @@ export const api = {
   checkNow: () => http.post<HealthNow>('/providers/health/check'),
   history: (hours = 24) => http.get<HealthHistory>(`/providers/health/history?hours=${hours}`),
   system: () => http.get<SystemInfo>('/system/info'),
+  releases: (refresh: boolean) => http.get<ReleaseList>(`/system/releases${refresh ? '?refresh=1' : ''}`),
+  update: (tag: string) => http.post<UpdateStatus>('/system/update', { tag }),
+  updateStatus: () => http.get<UpdateStatus>('/system/update/status'),
 
   providers: () => http.get<ProviderRow[]>('/providers'),
   setEnabled: (id: string, enabled: boolean) => http.patch(`/providers/${id}`, { enabled }),

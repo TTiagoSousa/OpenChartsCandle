@@ -12,7 +12,8 @@
     "logout": "Sign out",
     "theme": "Theme",
     "language": "Language",
-    "download": "Download the app"
+    "download": "Download the app",
+    "versions": "Versions"
   },
   "theme": {
     "dark": "Dark",
@@ -159,5 +160,39 @@
     "minutes": "{{count}} min ago",
     "hours": "{{count}} h ago",
     "days": "{{count}} d ago"
+  },
+  "versions": {
+    "title": "Versions",
+    "subtitle": "Update the server and admin to a new version without opening the console.",
+    "refresh": "Check for versions",
+    "installed": "Installed",
+    "offline": "No connection to GitHub: the list may be out of date",
+    "serverOnly": "Updating from the admin only works on the server installed on Proxmox (version 0.3.0 or newer)",
+    "empty": "No versions published yet.",
+    "badgeInstalled": "Installed",
+    "badgeNew": "New",
+    "install": "Install",
+    "noNotes": "No notes.",
+    "onGithub": "View on GitHub",
+    "reload": "Reload the admin",
+    "confirm": "Update the server from {{installed}} to {{version}}? The server stops for a minute or two and the database is saved first. If anything fails, it goes back to the current version by itself.",
+    "state": {
+      "queued": "The update to {{target}} is about to start…",
+      "success": "Updated to {{target}}",
+      "failed": "The update to {{target}} failed and the server went back to the previous version"
+    },
+    "steps": {
+      "request": "Preparing",
+      "fetch": "Looking up the version",
+      "build": "Installing dependencies and building",
+      "stop": "Stopping the server",
+      "dump": "Saving the database",
+      "migrate": "Updating the database",
+      "configure": "Updating the service and nginx",
+      "restart": "Restarting the server",
+      "publish": "Publishing the admin",
+      "rollback": "Restoring the previous version",
+      "done": "Done"
+    }
   }
 }

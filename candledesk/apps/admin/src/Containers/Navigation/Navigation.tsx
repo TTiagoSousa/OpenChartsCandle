@@ -1,4 +1,4 @@
-import { Activity, Download, KeyRound, LogOut, Monitor, Moon, Sun, Users } from 'lucide-react';
+import { Activity, Download, KeyRound, LogOut, Monitor, Moon, PackageCheck, Sun, Users } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../Contexts/Auth_Context';
@@ -14,6 +14,7 @@ const LINKS = [
   { to: '/providers', icon: KeyRound, label: 'nav.providers' },
   { to: '/users', icon: Users, label: 'nav.users' },
   { to: '/devices', icon: Monitor, label: 'nav.devices' },
+  { to: '/versions', icon: PackageCheck, label: 'nav.versions' },
 ] as const;
 
 const Navigation = () => {

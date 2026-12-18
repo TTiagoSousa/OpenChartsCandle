@@ -8,6 +8,7 @@ import Providers_Page from './Pages/Providers_Page/Providers_Page';
 import Users_Page from './Pages/Users_Page/Users_Page';
 import User_Data_Page from './Pages/User_Data_Page/User_Data_Page';
 import Devices_Page from './Pages/Devices_Page/Devices_Page';
+import Versions_Page from './Pages/Versions_Page/Versions_Page';
 import './App.scss';
 
 const App = () => {
@@ -27,6 +28,7 @@ const App = () => {
           <Route path="/users" element={<Users_Page />} />
           <Route path="/users/:id" element={<User_Data_Page />} />
           <Route path="/devices" element={<Devices_Page />} />
+          <Route path="/versions" element={<Versions_Page />} />
           <Route path="*" element={<Navigate to="/status" replace />} />
         </Routes>
       </main>

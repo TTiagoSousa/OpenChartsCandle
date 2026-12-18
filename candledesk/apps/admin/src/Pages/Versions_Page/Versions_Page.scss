@@ -1,0 +1,126 @@
+.versions-page {
+  .summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .tag {
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 12px;
+    background: var(--panel-2);
+    &.ok {
+      color: var(--ok);
+    }
+    &.new {
+      background: var(--accent);
+      color: #fff;
+    }
+    &.warn {
+      color: var(--warn, var(--bad));
+    }
+  }
+
+  .update-status {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    border-left: 3px solid var(--accent);
+    &.success {
+      border-left-color: var(--ok);
+    }
+    &.failed {
+      border-left-color: var(--bad);
+    }
+    .btn {
+      align-self: flex-start;
+    }
+  }
+
+  .update-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    .muted {
+      margin-left: auto;
+    }
+  }
+
+  .update-log {
+    max-height: 280px;
+    overflow: auto;
+    margin: 0;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background: var(--bg);
+    font-size: 12px;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .releases {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .release {
+    padding: 0;
+    &.installed {
+      border-left: 3px solid var(--ok);
+    }
+  }
+
+  .release-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    cursor: pointer;
+    .chevron {
+      transition: transform 0.15s;
+      transform: rotate(-90deg);
+      color: var(--soft);
+    }
+    .version {
+      font-size: 15px;
+    }
+    .date {
+      margin-left: auto;
+    }
+  }
+
+  .expanded .chevron {
+    transform: none;
+  }
+
+  .release-body {
+    padding: 0 16px 14px 42px;
+    .notes {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      h4 {
+        margin-top: 6px;
+        font-size: 13px;
+      }
+      ul {
+        margin: 0;
+        padding-left: 18px;
+      }
+      p {
+        margin: 0;
+      }
+    }
+    .link-out {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 10px;
+      font-size: 12px;
+    }
+  }
+}

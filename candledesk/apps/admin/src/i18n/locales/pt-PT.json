@@ -12,7 +12,8 @@
     "logout": "Sair",
     "theme": "Tema",
     "language": "Idioma",
-    "download": "Transferir a app"
+    "download": "Transferir a app",
+    "versions": "Versões"
   },
   "theme": {
     "dark": "Escuro",
@@ -159,5 +160,39 @@
     "minutes": "há {{count}} min",
     "hours": "há {{count}} h",
     "days": "há {{count}} d"
+  },
+  "versions": {
+    "title": "Versões",
+    "subtitle": "Atualiza o servidor e o admin para uma versão nova, sem abrir a consola.",
+    "refresh": "Procurar versões",
+    "installed": "Instalada",
+    "offline": "Sem ligação ao GitHub: a lista pode estar desatualizada",
+    "serverOnly": "As atualizações pelo admin só funcionam no servidor instalado no Proxmox (com a versão 0.3.0 ou mais recente)",
+    "empty": "Ainda não há versões publicadas.",
+    "badgeInstalled": "Instalada",
+    "badgeNew": "Nova",
+    "install": "Instalar",
+    "noNotes": "Sem notas.",
+    "onGithub": "Ver no GitHub",
+    "reload": "Recarregar o admin",
+    "confirm": "Atualizar o servidor da {{installed}} para a {{version}}? O servidor fica parado um ou dois minutos e a base de dados é guardada antes. Se algo falhar, volta sozinho à versão de agora.",
+    "state": {
+      "queued": "A atualização para {{target}} vai começar…",
+      "success": "Atualizado para {{target}}",
+      "failed": "A atualização para {{target}} falhou e o servidor voltou à versão anterior"
+    },
+    "steps": {
+      "request": "A preparar",
+      "fetch": "A procurar a versão",
+      "build": "A instalar dependências e a compilar",
+      "stop": "A parar o servidor",
+      "dump": "A guardar a base de dados",
+      "migrate": "A atualizar a base de dados",
+      "configure": "A atualizar o serviço e o nginx",
+      "restart": "A reiniciar o servidor",
+      "publish": "A publicar o admin",
+      "rollback": "A repor a versão anterior",
+      "done": "Concluído"
+    }
   }
 }
