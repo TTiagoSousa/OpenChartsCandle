@@ -16,10 +16,14 @@ export function symbolSearch(symbols: SymbolInfo[], onPick: (s: SymbolInfo) => v
   const render = (): void => {
     const q = input.value.trim().toLowerCase();
     list.innerHTML = '';
+    // Com milhares de símbolos, só as primeiras 200 linhas: o resto aparece ao escrever.
+    let shown = 0;
     for (const s of symbols) {
+      if (shown >= 200) break;
       if (opts.exclude?.includes(s.symbol)) continue;
       if (type !== 'Todos' && s.type !== type) continue;
       if (q && !s.symbol.toLowerCase().includes(q) && !(s.name ?? '').toLowerCase().includes(q)) continue;
+      shown++;
       list.append(
         h(
           'button',

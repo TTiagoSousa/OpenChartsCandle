@@ -188,6 +188,12 @@ export interface TerminalOptions {
   /** Symbol search button. Default true. */
   symbolSearch?: boolean;
   /**
+   * Pesquisa de símbolo da app (CandleDesk). Se existir, o terminal chama-a em vez de abrir o
+   * seu diálogo: ao escrever no gráfico, no botão do símbolo e em Comparar. A app abre a dela e
+   * chama depois setSymbol ou addCompare.
+   */
+  onSymbolSearch?: (request: { query: string; purpose: 'symbol' | 'compare'; exclude: string[] }) => void;
+  /**
    * Timeframe buttons + menu. `true` = all `timeframes`; `string[]` = only these ids (e.g. ['1','5','60','1D']); `false` hides.
    * Without the top bar (`minimal`) it is a small selector at the top right of the chart. Default true.
    */
@@ -279,7 +285,7 @@ export interface TerminalOptions {
 const liveTerminals = new Set<Terminal>();
 let activeTerminal: Terminal | null = null;
 
-type Optional = 'derivedSettings' | 'timezone' | 'symbol' | 'chartType' | 'theme' | 'border' | 'radius' | 'tradeColors' | 'tradeDisplay' | 'tradeList' | 'tradeListHeight' | 'initialTime' | 'simulationIndicators' | 'simulationTitle';
+type Optional = 'derivedSettings' | 'timezone' | 'symbol' | 'chartType' | 'theme' | 'border' | 'radius' | 'tradeColors' | 'tradeDisplay' | 'tradeList' | 'tradeListHeight' | 'initialTime' | 'simulationIndicators' | 'simulationTitle' | 'onSymbolSearch';
 type ResolvedOptions = Required<Omit<TerminalOptions, Optional>> & Pick<TerminalOptions, Optional>;
 
 export class Terminal {
@@ -756,6 +762,8 @@ export class Terminal {
 
   /** Abre a pesquisa para juntar um símbolo à comparação. */
   openCompare(): void {
+    const exclude = [this.chart.symbol.symbol, ...this.compare.symbols];
+    if (this.opts.onSymbolSearch) return this.opts.onSymbolSearch({ query: '', purpose: 'compare', exclude });
     symbolSearch(this.symbols, (x) => this.addCompare(x.symbol), { title: 'Comparar símbolo', exclude: [this.chart.symbol.symbol, ...this.compare.symbols] });
   }
 
@@ -923,6 +931,7 @@ export class Terminal {
 
   /** Abre a pesquisa de símbolo (com um texto inicial, opcional). */
   openSymbolSearch(query?: string): void {
+    if (this.opts.onSymbolSearch) return this.opts.onSymbolSearch({ query: query ?? '', purpose: 'symbol', exclude: [] });
     symbolSearch(this.symbols, (x) => this.setSymbol(x.symbol), { query });
   }
 

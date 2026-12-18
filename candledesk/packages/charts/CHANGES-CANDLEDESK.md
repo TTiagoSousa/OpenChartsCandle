@@ -118,3 +118,13 @@ Ferramentas e diálogos:
 ### Barras da interface (todas opcionais)
 
 Novos botões na barra de cima: "Comparar", "Alerta", "Replay" (à esquerda, depois de "Indicadores") e, à direita, árvore de objetos e menu "⋯" (Ir para data, Árvore de objetos, Exportar CSV). Em `compact` os rótulos de texto escondem-se. Desligam-se com as opções acima. Com `topbar/leftToolbar/bottomBar/watchlist: false` tudo continua a funcionar: teclado, menu de contexto, legenda (com as linhas da comparação), barra do replay (flutua sobre o gráfico) e sino/“+” no eixo de preços.
+
+## Pesquisa de símbolo da app (`onSymbolSearch`)
+
+Opção nova `onSymbolSearch({ query, purpose: 'symbol' | 'compare', exclude })`. Quando existe, o
+terminal não abre o seu diálogo de pesquisa: chama esta função ao escrever uma letra no gráfico,
+no botão do símbolo, em `openSymbolSearch()` e em `openCompare()`. A app mostra a pesquisa dela e
+chama depois `setSymbol(...)` ou `addCompare(...)`. Sem a opção, tudo fica como antes.
+
+O diálogo de pesquisa da biblioteca passa a mostrar no máximo 200 linhas de cada vez (com
+milhares de símbolos ficava lento); escrever filtra o resto.
