@@ -17,6 +17,8 @@ export interface SocketOptions {
   onFailover?: () => void;
   /** Mantém a ligação viva: manda `payload` a cada `everyMs`. */
   ping?: { everyMs: number; payload: string };
+  /** Sem pings (a Coinbase não os aceita): se não chegar nada em `idleMs`, fecha e volta a ligar. */
+  idleMs?: number;
 }
 
 const OPEN = 1; // WebSocket.OPEN (os sockets falsos dos testes não têm a constante)
@@ -49,6 +51,13 @@ export function reconnectingSocket(options: SocketOptions): () => void {
       hadConnection = true;
       options.onOpen?.(send);
       const ping = options.ping;
+      const idle = options.idleMs;
+      if (!ping && idle) {
+        stopPing();
+        pingTimer = setInterval(() => {
+          if (Date.now() - lastMessage > idle) socket.close();
+        }, Math.min(idle, 5000));
+      }
       if (ping) {
         stopPing();
         pingTimer = setInterval(() => {

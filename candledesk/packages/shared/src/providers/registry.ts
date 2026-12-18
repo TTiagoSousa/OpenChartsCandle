@@ -1,6 +1,7 @@
 import type { MarketSymbol, ProviderId } from '../types';
 import { BinanceProvider, type BinanceOptions } from './binance';
 import { BybitProvider, type BybitOptions } from './bybit';
+import { CoinbaseProvider, type CoinbaseOptions } from './coinbase';
 import { OkxProvider, type OkxOptions } from './okx';
 import type { MarketProvider } from './provider';
 import { SimulatorProvider, type SimulatorOptions } from './simulator';
@@ -28,22 +29,32 @@ export const PROVIDERS: ProviderInfo[] = [
   {
     id: 'binance',
     name: 'Binance',
-    description: 'Binance spot pelos dados públicos (BTCUSDT, ETHUSDT, SOLUSDT). A chave só serve para confirmar a conta.',
+    description:
+      'Binance pelos dados públicos: todos os pares spot em negociação (BTCUSDT) e todos os perpétuos USDⓈ-M (BTCUSDT.P). A chave só serve para confirmar a conta.',
     credentialFields: ['key', 'secret'],
     needsKey: false,
   },
   {
     id: 'bybit',
     name: 'Bybit',
-    description: 'Bybit spot pelos dados públicos (BYBIT:BTCUSDT, ETHUSDT, SOLUSDT, XRPUSDT, DOGEUSDT). A chave só serve para confirmar a conta.',
+    description:
+      'Bybit pelos dados públicos: todos os pares spot (BYBIT:BTCUSDT) e todos os perpétuos lineares (BYBIT:BTCUSDT.P). A chave só serve para confirmar a conta.',
     credentialFields: ['key', 'secret'],
     needsKey: false,
   },
   {
     id: 'okx',
     name: 'OKX',
-    description: 'OKX spot pelos dados públicos (OKX:BTC-USDT, ETH-USDT, SOL-USDT, XRP-USDT, DOGE-USDT). A chave, com segredo e frase-passe, só serve para confirmar a conta.',
+    description:
+      'OKX pelos dados públicos: todos os pares spot (OKX:BTC-USDT) e todos os perpétuos com margem em USDT (OKX:BTC-USDT-SWAP). A chave, com segredo e frase-passe, só serve para confirmar a conta.',
     credentialFields: ['key', 'secret', 'passphrase'],
+    needsKey: false,
+  },
+  {
+    id: 'coinbase',
+    name: 'Coinbase',
+    description: 'Coinbase Exchange pelos dados públicos: todos os pares spot em negociação (COINBASE:BTC-USD, COINBASE:ETH-EUR…), sem chave.',
+    credentialFields: [],
     needsKey: false,
   },
   {
@@ -63,6 +74,7 @@ export interface ProvidersOptions {
   binance?: BinanceOptions;
   bybit?: BybitOptions;
   okx?: OkxOptions;
+  coinbase?: CoinbaseOptions;
   yahoo?: YahooOptions;
 }
 
@@ -72,6 +84,7 @@ export function createProviders(options: ProvidersOptions = {}): Map<ProviderId,
     ['binance', new BinanceProvider(options.binance)],
     ['bybit', new BybitProvider({ sign: options.binance?.sign, ...options.bybit })],
     ['okx', new OkxProvider({ sign: options.binance?.sign, ...options.okx })],
+    ['coinbase', new CoinbaseProvider(options.coinbase)],
     ['yahoo', new YahooProvider(options.yahoo)],
   ]);
 }
@@ -79,11 +92,17 @@ export function createProviders(options: ProvidersOptions = {}): Map<ProviderId,
 /**
  * Junta as fontes ativas num só mercado: a lista de símbolos de todas e, para cada símbolo,
  * a fonte que o serve. Os símbolos são únicos entre fontes: os do simulador têm SIM no nome, os
- * da Bybit e da OKX o prefixo da bolsa (BYBIT:BTCUSDT, OKX:BTC-USDT); os da Binance e do Yahoo
- * ficam como a bolsa os escreve, porque não chocam.
+ * da Bybit, da OKX e da Coinbase o prefixo da bolsa (BYBIT:BTCUSDT, BYBIT:BTCUSDT.P,
+ * OKX:BTC-USDT, OKX:BTC-USDT-SWAP, COINBASE:BTC-USD); os da Binance e do Yahoo ficam como a bolsa
+ * os escreve, porque não chocam (os perpétuos da Binance com o sufixo .P: BTCUSDT.P).
+ *
+ * As listas das bolsas têm milhares de símbolos: pedem-se às fontes ao mesmo tempo e, enquanto
+ * nenhuma mudar (as fontes guardam-nas 6 h), devolve-se a mesma lista sem refazer o índice.
  */
 export class Market {
   private symbolIndex = new Map<string, ProviderId>();
+  /** A última lista junta e as listas de cada fonte de onde veio. */
+  private cache: { ids: ProviderId[]; lists: (MarketSymbol[] | null)[]; out: MarketSymbol[] } | null = null;
 
   constructor(
     private readonly providers: Map<ProviderId, MarketProvider>,
@@ -91,20 +110,23 @@ export class Market {
   ) {}
 
   async symbols(): Promise<MarketSymbol[]> {
+    const active = [...this.providers].filter(([id]) => this.isEnabled(id));
+    // Uma fonte em baixo não tira os símbolos às outras.
+    const lists = await Promise.all(active.map(([, p]) => p.symbols().catch(() => null)));
+    const ids = active.map(([id]) => id);
+    const cached = this.cache;
+    if (cached && cached.ids.length === ids.length && ids.every((id, i) => cached.ids[i] === id && cached.lists[i] === lists[i])) {
+      return cached.out;
+    }
     const out: MarketSymbol[] = [];
-    for (const [id, provider] of this.providers) {
-      if (!this.isEnabled(id)) continue;
-      let list: MarketSymbol[];
-      try {
-        list = await provider.symbols();
-      } catch {
-        continue; // uma fonte em baixo não tira os símbolos às outras
-      }
+    lists.forEach((list, i) => {
+      if (!list) return;
       for (const s of list) {
-        this.symbolIndex.set(s.symbol, id);
+        this.symbolIndex.set(s.symbol, ids[i]);
         out.push(s);
       }
-    }
+    });
+    this.cache = { ids, lists, out };
     return out;
   }
 

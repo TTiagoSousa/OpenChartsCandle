@@ -13,10 +13,13 @@ import {
   type Signer,
 } from './provider';
 import { firstMessage, reconnectingSocket } from './socket';
+import { pairSymbol, sortPairs, SymbolCatalog, type CatalogOptions } from './catalog';
 
 /**
- * A OKX spot pelos dados públicos da API v5 (sem chave). Os símbolos levam o prefixo OKX:
- * (OKX:BTC-USDT), que sai antes de se falar com a OKX. As velas recentes vêm de
+ * A OKX pelos dados públicos da API v5 (sem chave): todos os pares spot (OKX:BTC-USDT) e os
+ * perpétuos com margem em USDT (OKX:BTC-USDT-SWAP). Os símbolos são o instId da OKX com o
+ * prefixo OKX:, que sai antes de se falar com a OKX (o spot e os perpétuos usam os mesmos
+ * pedidos e canais; só muda o instId). As velas recentes vêm de
  * /market/candles (300 por pedido, só os últimos ~1440 períodos); as mais antigas de
  * /market/history-candles (100 por pedido, anos de histórico). As velas chegam pelo canal
  * "business" do WebSocket e as cotações pelo canal público.
@@ -24,24 +27,50 @@ import { firstMessage, reconnectingSocket } from './socket';
 
 export const OKX_PREFIX = 'OKX:';
 
-const sym = (base: string, name: string, precision: number): MarketSymbol => ({
-  symbol: `${OKX_PREFIX}${base}-USDT`,
-  name: `${name} / TetherUS`,
-  exchange: 'OKX',
-  type: 'crypto',
-  precision,
-  currency: 'USDT',
-  timezone: 'Etc/UTC',
-  provider: 'okx',
-});
+/** Os perpétuos acabam assim (BTC-USDT-SWAP). */
+const SWAP = '-SWAP';
 
-export const OKX_SYMBOLS: MarketSymbol[] = [
-  sym('BTC', 'Bitcoin', 1),
-  sym('ETH', 'Ethereum', 2),
-  sym('SOL', 'Solana', 2),
-  sym('XRP', 'XRP', 4),
-  sym('DOGE', 'Dogecoin', 5),
-];
+const sym = (base: string, precision: number, swap = false): MarketSymbol & { base: string } =>
+  pairSymbol('okx', 'OKX', `${OKX_PREFIX}${base}-USDT${swap ? SWAP : ''}`, base, 'USDT', precision, swap);
+
+/** A lista de recurso do spot (sem rede). */
+export const OKX_SYMBOLS: MarketSymbol[] = sortPairs([sym('BTC', 1), sym('ETH', 2), sym('SOL', 2), sym('XRP', 4), sym('DOGE', 5)]);
+/** A lista de recurso dos perpétuos (sem rede). */
+export const OKX_PERP_SYMBOLS: MarketSymbol[] = sortPairs([sym('BTC', 1, true), sym('ETH', 2, true), sym('SOL', 2, true)]);
+
+/** Um instrumento de /public/instruments (spot ou SWAP), só com o que se usa. */
+export interface OkxInstrument {
+  instId: string;
+  state: string;
+  tickSz: string;
+  baseCcy?: string;
+  quoteCcy?: string;
+  /** Só nos SWAP: a moeda do contrato (BTC) e a da margem (USDT). */
+  ctValCcy?: string;
+  settleCcy?: string;
+  ctType?: string;
+}
+
+/** Os pares spot em negociação. */
+export function okxSpotSymbols(list: OkxInstrument[]): MarketSymbol[] {
+  return sortPairs(
+    list
+      .filter((i) => i.state === 'live' && i.baseCcy && i.quoteCcy)
+      .map((i) => pairSymbol('okx', 'OKX', OKX_PREFIX + i.instId, i.baseCcy!, i.quoteCcy!, decimalsOf(i.tickSz))),
+  );
+}
+
+/** Os perpétuos com margem em USDT em negociação (BTC-USDT-SWAP). */
+export function okxSwapSymbols(list: OkxInstrument[]): MarketSymbol[] {
+  return sortPairs(
+    list
+      .filter((i) => i.state === 'live' && i.settleCcy === 'USDT' && i.instId.endsWith(SWAP))
+      .map((i) => {
+        const [base, quote] = i.instId.split('-');
+        return pairSymbol('okx', 'OKX', OKX_PREFIX + i.instId, i.ctValCcy || base, quote || 'USDT', decimalsOf(i.tickSz), true);
+      }),
+  );
+}
 
 /** www.okx.com serve toda a gente nos dados públicos; my.okx.com é o domínio do EEE (chaves criadas lá). */
 const REST_HOSTS = ['https://www.okx.com', 'https://my.okx.com'];
@@ -68,14 +97,17 @@ const BAR: Record<number, string> = {
 /** [início em ms, abertura, máximo, mínimo, fecho, volume na moeda base, …, confirmada]. */
 type Candle = string[];
 
-const toBar = (k: Candle): Bar => ({
+/** Nos SWAP a coluna 5 são contratos e a 6 é o volume na moeda base: usa-se essa, como no spot. */
+const toBar = (k: Candle, swap = false): Bar => ({
   time: Number(k[0]) / 1000,
   open: +k[1],
   high: +k[2],
   low: +k[3],
   close: +k[4],
-  volume: +k[5],
+  volume: +(swap ? (k[6] ?? k[5]) : k[5]),
 });
+
+const isSwap = (instId: string) => instId.endsWith(SWAP);
 
 interface Envelope<T> {
   code: string;
@@ -84,7 +116,10 @@ interface Envelope<T> {
 }
 
 export interface OkxOptions {
+  /** Uma lista fixa: não se pede a lista à OKX. */
   symbols?: MarketSymbol[];
+  /** Prazos do catálogo de símbolos. */
+  catalog?: CatalogOptions;
   /** Para os testes: outro `fetch` e outro `WebSocket`. */
   fetch?: typeof fetch;
   WebSocket?: typeof WebSocket;
@@ -98,7 +133,7 @@ export class OkxProvider implements MarketProvider {
   readonly id = 'okx' as const;
   readonly name = 'OKX';
   readonly needsKey = false;
-  private list: MarketSymbol[];
+  private catalog: SymbolCatalog;
   private fetchFn: typeof fetch;
   private WS: typeof WebSocket;
   private sign: Signer;
@@ -107,15 +142,25 @@ export class OkxProvider implements MarketProvider {
   private wsIndex = 0;
 
   constructor(options: OkxOptions = {}) {
-    this.list = options.symbols ?? OKX_SYMBOLS;
+    const fixed = options.symbols;
+    this.catalog = new SymbolCatalog(
+      fixed
+        ? [{ load: async () => fixed, fallback: fixed }]
+        : [
+            { load: (signal) => this.spotInstruments(signal), fallback: OKX_SYMBOLS },
+            { load: (signal) => this.swapInstruments(signal), fallback: OKX_PERP_SYMBOLS },
+          ],
+      options.catalog,
+    );
     this.fetchFn = options.fetch ?? ((...args) => fetch(...args));
     this.WS = options.WebSocket ?? WebSocket;
     this.sign = options.sign ?? webCryptoSign;
     this.pageDelay = options.pageDelayMs ?? PAGE_DELAY_MS;
   }
 
-  async symbols(): Promise<MarketSymbol[]> {
-    return this.list;
+  /** Todos os pares spot e perpétuos USDT (carregados uma vez, guardados 6 h). */
+  symbols(): Promise<MarketSymbol[]> {
+    return this.catalog.list();
   }
 
   owns(symbol: string): boolean {
@@ -166,6 +211,7 @@ export class OkxProvider implements MarketProvider {
 
   async bars(query: BarsQuery, signal?: AbortSignal): Promise<BarsBlock> {
     const bar = this.bar(query.tf);
+    const swap = isSwap(this.native(query.symbol));
     const instId = encodeURIComponent(this.native(query.symbol));
     let after = query.to * 1000; // `after` = mais antigas do que este instante (exclusivo)
     let history = false;
@@ -176,7 +222,7 @@ export class OkxProvider implements MarketProvider {
       const endpoint = history ? 'history-candles' : 'candles';
       const data = await this.get<Candle[]>(`/api/v5/market/${endpoint}?instId=${instId}&bar=${bar}&after=${after}&limit=${limit}`, signal);
       // Das mais novas para as mais antigas.
-      const rows = data.map(toBar).filter((b) => b.time < query.to).reverse();
+      const rows = data.map((k) => toBar(k, swap)).filter((b) => b.time < query.to).reverse();
       if (rows.length) {
         out = rows.concat(out);
         after = rows[0].time * 1000;
@@ -191,24 +237,18 @@ export class OkxProvider implements MarketProvider {
     return { bars: out, noMore: false };
   }
 
-  /** Todos os pares spot da OKX (para uma pesquisa de símbolos), já com o prefixo. */
+  /** Todos os pares spot e perpétuos USDT da OKX (pedidos agora, sem cache), já com o prefixo. */
   async instruments(signal?: AbortSignal): Promise<MarketSymbol[]> {
-    const data = await this.get<{ instId: string; baseCcy: string; quoteCcy: string; tickSz: string; state: string }[]>(
-      '/api/v5/public/instruments?instType=SPOT',
-      signal,
-    );
-    return data
-      .filter((i) => i.state === 'live')
-      .map((i) => ({
-        symbol: OKX_PREFIX + i.instId,
-        name: `${i.baseCcy} / ${i.quoteCcy}`,
-        exchange: 'OKX',
-        type: 'crypto',
-        precision: decimalsOf(i.tickSz),
-        currency: i.quoteCcy,
-        timezone: 'Etc/UTC',
-        provider: 'okx' as const,
-      }));
+    const [spot, swaps] = await Promise.all([this.spotInstruments(signal), this.swapInstruments(signal)]);
+    return spot.concat(swaps);
+  }
+
+  private async spotInstruments(signal?: AbortSignal): Promise<MarketSymbol[]> {
+    return okxSpotSymbols(await this.get<OkxInstrument[]>('/api/v5/public/instruments?instType=SPOT', signal));
+  }
+
+  private async swapInstruments(signal?: AbortSignal): Promise<MarketSymbol[]> {
+    return okxSwapSymbols(await this.get<OkxInstrument[]>('/api/v5/public/instruments?instType=SWAP', signal));
   }
 
   /** Um WebSocket em `path` (/ws/v5/public ou /ws/v5/business) com as subscrições `args`. */
@@ -216,7 +256,10 @@ export class OkxProvider implements MarketProvider {
     return reconnectingSocket({
       WS: this.WS,
       url: () => WS_HOSTS[this.wsIndex % WS_HOSTS.length] + path,
-      onOpen: (send) => send(JSON.stringify({ op: 'subscribe', args })),
+      onOpen: (send) => {
+        // Em mensagens de 100 (a OKX limita o tamanho de cada pedido).
+        for (let i = 0; i < args.length; i += 100) send(JSON.stringify({ op: 'subscribe', args: args.slice(i, i + 100) }));
+      },
       onMessage,
       onReconnect,
       onFailover: () => this.wsIndex++,
@@ -234,14 +277,14 @@ export class OkxProvider implements MarketProvider {
         const msg = data as { arg?: { channel?: string; instId?: string }; data?: Candle[] };
         if (msg.arg?.channel !== channel || msg.arg.instId !== instId || !Array.isArray(msg.data)) return;
         // Podem vir várias, das mais novas para as mais antigas.
-        for (const k of [...msg.data].reverse()) onBar(toBar(k));
+        for (const k of [...msg.data].reverse()) onBar(toBar(k, isSwap(instId)));
       },
       onResync,
     );
   }
 
   subscribeQuotes(symbols: string[], onQuote: (quote: Quote) => void): () => void {
-    const mine = symbols.filter((s) => this.list.some((x) => x.symbol === s) || this.owns(s));
+    const mine = [...new Set(symbols)].filter((s) => this.catalog.has(s) || this.owns(s));
     if (!mine.length) return () => {};
     const ours = new Map(mine.map((s) => [this.native(s), s]));
     return this.stream(
@@ -263,7 +306,8 @@ export class OkxProvider implements MarketProvider {
             open: open || undefined,
             high: +t.high24h,
             low: +t.low24h,
-            volume: +t.vol24h,
+            // Nos SWAP o vol24h são contratos: o volume na moeda base é o volCcy24h.
+            volume: isSwap(t.instId) ? +(t.volCcy24h ?? t.vol24h) : +t.vol24h,
           });
         }
       },

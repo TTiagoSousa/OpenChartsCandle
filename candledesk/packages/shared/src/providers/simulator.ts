@@ -273,8 +273,11 @@ export class SimulatorProvider implements MarketProvider {
     return f;
   }
 
+  /** A lista pública (sem os parâmetros da simulação), feita uma vez: o `Market` vê que não mudou. */
+  private publicList: MarketSymbol[] | null = null;
+
   async symbols(): Promise<MarketSymbol[]> {
-    return this.list.map(({ symbol, precision, name, exchange, type, currency, provider }) => ({
+    return (this.publicList ??= this.list.map(({ symbol, precision, name, exchange, type, currency, provider }) => ({
       symbol,
       precision,
       name,
@@ -282,7 +285,7 @@ export class SimulatorProvider implements MarketProvider {
       type,
       currency,
       provider,
-    }));
+    })));
   }
 
   async bars(query: BarsQuery): Promise<BarsBlock> {

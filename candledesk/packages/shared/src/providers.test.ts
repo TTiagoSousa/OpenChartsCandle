@@ -494,13 +494,26 @@ describe('yahoo: pedidos', () => {
 
 describe('market com todas as fontes', () => {
   it('os símbolos são únicos e cada um vai para a sua fonte', async () => {
-    const market = new Market(createProviders({ simulator: { historyDays: 1 } }));
+    // Sem rede: as bolsas ficam com as listas de recurso.
+    const offline = (async () => {
+      throw new Error('sem rede');
+    }) as unknown as typeof fetch;
+    const market = new Market(
+      createProviders({
+        simulator: { historyDays: 1 },
+        binance: { fetch: offline },
+        bybit: { fetch: offline },
+        okx: { fetch: offline },
+        coinbase: { fetch: offline },
+      }),
+    );
     const symbols = await market.symbols();
     const names = symbols.map((s) => s.symbol);
     expect(new Set(names).size).toBe(names.length);
     expect((await market.providerFor('BTCUSDT')).id).toBe('binance');
     expect((await market.providerFor('BYBIT:BTCUSDT')).id).toBe('bybit');
     expect((await market.providerFor('OKX:BTC-USDT')).id).toBe('okx');
+    expect((await market.providerFor('COINBASE:BTC-USD')).id).toBe('coinbase');
     expect((await market.providerFor('AAPL')).id).toBe('yahoo');
     expect((await market.providerFor('^GSPC')).id).toBe('yahoo');
     // Fora da lista, mas com o prefixo da bolsa.
@@ -511,7 +524,7 @@ describe('market com todas as fontes', () => {
   });
 
   it('cada fonte tem a sua descrição e os campos de credenciais', () => {
-    expect(PROVIDERS.map((p) => p.id)).toEqual(['simulator', 'binance', 'bybit', 'okx', 'yahoo']);
+    expect(PROVIDERS.map((p) => p.id)).toEqual(['simulator', 'binance', 'bybit', 'okx', 'coinbase', 'yahoo']);
     expect(PROVIDERS.find((p) => p.id === 'okx')!.credentialFields).toEqual(['key', 'secret', 'passphrase']);
     expect(PROVIDERS.every((p) => !p.needsKey)).toBe(true);
   });

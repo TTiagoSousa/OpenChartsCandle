@@ -6,6 +6,8 @@ export * from './providers/simulator';
 export * from './providers/binance';
 export * from './providers/bybit';
 export * from './providers/okx';
+export * from './providers/coinbase';
+export * from './providers/catalog';
 export * from './providers/yahoo';
 export * from './providers/socket';
 export * from './providers/registry';
