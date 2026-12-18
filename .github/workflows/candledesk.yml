@@ -1,0 +1,79 @@
+name: CandleDesk
+
+on:
+  pull_request:
+    paths: ['candledesk/**', '.github/workflows/candledesk.yml']
+  workflow_dispatch:
+  push:
+    branches: [develop, staging, main]
+    paths: ['candledesk/**', '.github/workflows/candledesk.yml']
+
+concurrency:
+  group: candledesk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: candledesk
+
+jobs:
+  build:
+    name: Server, admin and shared
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: candledesk
+          POSTGRES_PASSWORD: candledesk
+          POSTGRES_DB: candledesk
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U candledesk"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://candledesk:candledesk@localhost:5432/candledesk
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: candledesk/.nvmrc
+          cache: npm
+          cache-dependency-path: candledesk/package-lock.json
+      - run: npm ci
+      - name: Shared (build + tests)
+        run: |
+          npm run build -w @candledesk/shared
+          npm test -w @candledesk/shared
+      - name: Database migrations
+        working-directory: candledesk/apps/server
+        run: npx prisma migrate deploy
+      - name: Server (build + tests)
+        run: |
+          npm run build -w @candledesk/server
+          npm test -w @candledesk/server --if-present
+      - name: Admin (build)
+        run: npm run build -w @candledesk/admin
+        env:
+          VITE_API_URL: /api
+      - name: Charts and desktop (type check + build)
+        run: |
+          npm run typecheck -w @candledesk/charts
+          npm run typecheck -w @candledesk/desktop
+          npm run build -w @candledesk/desktop
+
+  scripts:
+    name: Deploy scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: bash -n
+        run: for f in deploy/proxmox/*.sh; do bash -n "$f"; done
+      - name: shellcheck
+        run: shellcheck -x -s bash deploy/proxmox/*.sh

@@ -1,0 +1,101 @@
+# Gera o instalador Windows do CandleDesk e publica-o para as atualizações automáticas.
+#
+# Corre quando é enviada uma tag candledesk-vX.Y.Z (a mesma que atualiza o servidor no Proxmox):
+#  1. confirma que a versão da tag é a de candledesk/apps/desktop/package.json;
+#  2. gera o instalador (NSIS) num runner Windows;
+#  3. cria o release da versão (sem o marcar como Latest: esse é o da biblioteca);
+#  4. substitui os ficheiros do release fixo "candledesk-latest", que é onde a app procura
+#     atualizações (electron-builder.yml → publish). Nenhuma tag é movida.
+#
+# Usa só o GITHUB_TOKEN do próprio workflow: não precisa de segredos.
+name: CandleDesk desktop release
+
+on:
+  push:
+    tags: ['candledesk-v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag já existente a (re)publicar, ex.: candledesk-v0.2.0'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: candledesk-desktop-release
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: candledesk
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: candledesk/.nvmrc
+          cache: npm
+          cache-dependency-path: candledesk/package-lock.json
+
+      - name: Confirmar a versão
+        run: |
+          VERSION="${TAG#candledesk-v}"
+          APP=$(node -p "require('./apps/desktop/package.json').version")
+          if [ "$VERSION" != "$APP" ]; then
+            echo "::error::A tag é $TAG mas apps/desktop/package.json tem a versão $APP."
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Testes
+        run: npm run build:shared && npm test -w @candledesk/shared && npm run typecheck -w @candledesk/charts && npm run typecheck -w @candledesk/desktop
+
+      - name: Gerar o instalador
+        run: npm run dist:desktop
+
+      - name: Publicar
+        run: |
+          cd apps/desktop/release
+          FILES=("CandleDesk-Setup-$VERSION.exe" "CandleDesk-Setup-$VERSION.exe.blockmap" "latest.yml")
+          ls -la "${FILES[@]}"
+
+          # O release desta versão (histórico). Nunca passa a Latest.
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${FILES[@]}" --clobber
+          else
+            gh release create "$TAG" "${FILES[@]}" --verify-tag --latest=false \
+              --title "CandleDesk $VERSION" \
+              --notes "Instalador Windows do CandleDesk $VERSION. As instalações existentes atualizam-se sozinhas."
+          fi
+
+          # O release fixo que a app consulta. Criado uma vez; depois só se trocam os ficheiros.
+          if ! gh release view candledesk-latest >/dev/null 2>&1; then
+            gh release create candledesk-latest --target "$GITHUB_SHA" --latest=false --prerelease \
+              --title "CandleDesk (atualizações automáticas)" \
+              --notes "Usado pelas atualizações automáticas da app CandleDesk. Para descarregar, usa o release da versão (candledesk-vX.Y.Z)."
+          fi
+          # Uma cópia com nome fixo, para o link de download da página não mudar entre versões.
+          cp "CandleDesk-Setup-$VERSION.exe" CandleDesk-Setup.exe
+          gh release upload candledesk-latest "${FILES[@]}" CandleDesk-Setup.exe --clobber
+
+          # Tira os instaladores das versões anteriores do release fixo.
+          gh release view candledesk-latest --json assets --jq '.assets[].name' | while read -r name; do
+            case "$name" in
+              "CandleDesk-Setup-$VERSION.exe" | "CandleDesk-Setup-$VERSION.exe.blockmap" | latest.yml | CandleDesk-Setup.exe) ;;
+              *) gh release delete-asset candledesk-latest "$name" --yes ;;
+            esac
+          done
