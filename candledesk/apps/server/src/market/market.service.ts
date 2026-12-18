@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, type OnApplicationBootstrap } from '@nestjs/common';
 import { Observable, share } from 'rxjs';
 import type { BarsBlock, BarsQuery, MarketSymbol, StreamEvent } from '@candledesk/shared';
 import { ProviderService } from 'src/provider/provider.service';
@@ -10,10 +10,15 @@ export type { StreamEvent };
  * intervalo (de várias pessoas) usam uma só ligação à bolsa, que fecha quando o último sai.
  */
 @Injectable()
-export class MarketService {
+export class MarketService implements OnApplicationBootstrap {
   private streams = new Map<string, Observable<StreamEvent>>();
 
   constructor(private readonly providers: ProviderService) {}
+
+  /** Carrega já as listas das corretoras (milhares de pares): o primeiro pedido da app não espera. */
+  onApplicationBootstrap(): void {
+    void this.symbols().catch(() => undefined);
+  }
 
   symbols(): Promise<MarketSymbol[]> {
     return this.providers.market.symbols();

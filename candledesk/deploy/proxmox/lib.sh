@@ -788,6 +788,13 @@ server {
     server_tokens off;
     include /etc/nginx/snippets/candledesk-headers.conf;
 
+    # A lista de símbolos tem quase 1 MB (todos os pares das corretoras): gzip reduz uns 90%.
+    # Os dados ao vivo (text/event-stream) não estão na lista e passam sem compressão.
+    gzip on;
+    gzip_proxied any;
+    gzip_min_length 1024;
+    gzip_types application/json application/javascript text/css image/svg+xml;
+
     # A API: /api/x chega ao servidor como /x (as rotas não têm o prefixo /api).
     location /api/ {
         # Os desenhos de um símbolo podem ter alguns MB (o servidor aceita até ~4 MB).
