@@ -1,0 +1,200 @@
+.top-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 6px;
+  background: var(--bg);
+  user-select: none;
+}
+
+.profile-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  max-width: 200px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  &:hover,
+  &.on {
+    background: var(--panel-2);
+  }
+}
+
+.profile-menu .check {
+  display: inline-flex;
+  width: 14px;
+}
+
+.tab-strip {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chart-tab {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  max-width: 180px;
+  padding: 0 6px 0 10px;
+  border-radius: 4px;
+  color: var(--soft);
+  cursor: pointer;
+  flex-shrink: 0;
+  &:hover {
+    background: var(--panel-2);
+    color: var(--text);
+  }
+  &.active {
+    background: var(--accent-soft);
+    color: var(--text);
+  }
+  &.dragging {
+    opacity: 0.5;
+  }
+}
+
+.chart-tab-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chart-tab-close {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+  &:hover {
+    background: var(--line-2);
+    color: var(--text);
+  }
+}
+
+.top-bar-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.conn-dot {
+  width: 8px;
+  height: 8px;
+  margin: 0 8px;
+  border-radius: 50%;
+  background: var(--soft);
+  &.online {
+    background: var(--ok);
+  }
+  &.offline {
+    background: var(--warn);
+  }
+  &.expired {
+    background: var(--bad);
+  }
+}
+
+.search-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin-right: 6px;
+  padding: 0 8px;
+  border: 1px solid var(--line-2);
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--soft);
+  cursor: pointer;
+  kbd {
+    padding: 0 4px;
+    border: 1px solid var(--line-2);
+    border-radius: 3px;
+    font: 11px inherit;
+    color: var(--faint);
+  }
+  &:hover {
+    border-color: var(--accent);
+    color: var(--text);
+  }
+}
+
+/* Barra de título como a do TradingView Desktop: arrasta a janela; os botões do Windows ficam à direita. */
+.top-bar {
+  -webkit-app-region: drag;
+  padding-right: 146px;
+  background: var(--bg);
+  button,
+  .chart-tab,
+  .popover,
+  select,
+  input {
+    -webkit-app-region: no-drag;
+  }
+}
+
+.chart-tab {
+  gap: 6px;
+  max-width: 260px;
+  height: 28px;
+  padding: 0 6px 0 8px;
+  background: transparent;
+  &.active {
+    background: var(--panel-2);
+  }
+}
+
+.tab-badge {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.tab-price {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.tab-change {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  &.up {
+    color: var(--ok);
+  }
+  &.down {
+    color: var(--bad);
+  }
+}
+
+.top-bar {
+  position: relative;
+  z-index: 110;
+}

@@ -1,0 +1,303 @@
+{
+  "app": {
+    "name": "CandleDesk",
+    "loading": "Opening…",
+    "loadFailed": "Could not open your data.",
+    "retry": "Try again",
+    "useLocal": "Use this computer"
+  },
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "rename": "Rename",
+    "duplicate": "Duplicate",
+    "close": "Close",
+    "confirm": "Confirm",
+    "check": "Check"
+  },
+  "profiles": {
+    "title": "Profiles",
+    "new": "New profile",
+    "defaultName": "Profile {{n}}",
+    "copyName": "{{name}} (copy)",
+    "rename": "Profile name",
+    "confirmDelete": "Delete the {{name}} profile? Its tabs, indicators and drawings are deleted."
+  },
+  "tabs": {
+    "new": "New tab",
+    "defaultName": "Chart {{n}}",
+    "rename": "Tab name",
+    "confirmClose": "Close {{name}}? The indicators and drawings of these charts are deleted.",
+    "renameHint": "Double-click to rename"
+  },
+  "layout": {
+    "title": "Layout",
+    "syncSymbol": "Same symbol on every chart",
+    "syncTimeframe": "Same timeframe on every chart",
+    "names": {
+      "1": "1 chart",
+      "4": "4 in a grid",
+      "6": "6 in a grid",
+      "8": "8 in a grid",
+      "2h": "2 side by side",
+      "2v": "2 stacked",
+      "3h": "3 side by side",
+      "3v": "3 stacked",
+      "1-2": "1 large on the left, 2 on the right",
+      "2-1": "2 on the left, 1 large on the right",
+      "1/2": "1 large on top, 2 below",
+      "2/1": "2 on top, 1 large below",
+      "4h": "4 side by side",
+      "4v": "4 stacked",
+      "1-3": "1 large on the left, 3 on the right",
+      "1/3": "1 large on top, 3 below"
+    },
+    "maximize": "Maximize the active chart (Alt+Enter)"
+  },
+  "connection": {
+    "local": "On this computer",
+    "online": "Connected to {{url}}",
+    "offline": "No connection to the server (using the local copy)",
+    "expired": "The server session has ended",
+    "expiredHint": "Sign in again in the settings."
+  },
+  "settings": {
+    "title": "Settings",
+    "sections": {
+      "connection": "Connection",
+      "keys": "Sources and keys",
+      "status": "Status",
+      "appearance": "Appearance",
+      "about": "About"
+    },
+    "connection": {
+      "localTitle": "Data on this computer",
+      "localText": "Sources run inside the app and profiles, tabs, indicators and drawings are saved on this computer.",
+      "serverTitle": "Connect to a CandleDesk server",
+      "serverText": "With a server, the app uses everything from it: sources, API keys, profiles, tabs, indicators and drawings, the same on every computer. This computer's data is kept for when you go back to local mode.",
+      "url": "Server address",
+      "urlPlaceholder": "https://candledesk.example.com",
+      "username": "Username",
+      "password": "Password",
+      "connect": "Connect",
+      "connecting": "Connecting…",
+      "connectedAs": "Connected as {{username}}",
+      "server": "Server",
+      "disconnect": "Disconnect from the server",
+      "confirmDisconnect": "Disconnect from this server? The app goes back to this computer's data."
+    },
+    "keys": {
+      "serverManaged": "Connected to a server: sources and API keys are managed in the server admin.",
+      "intro": "Keys are encrypted with your Windows account and never leave this computer.",
+      "noEncryption": "Windows cannot encrypt right now: keys cannot be saved.",
+      "noKeysNeeded": "This source does not use keys.",
+      "enabled": "On",
+      "key": "API key",
+      "secret": "Secret",
+      "passphrase": "Passphrase",
+      "saved": "Saved key: {{hint}}",
+      "noKey": "No key.",
+      "remove": "Delete key",
+      "confirmRemove": "Delete the {{name}} key?",
+      "reloadHint": "Open charts use the change after the tab is reopened."
+    },
+    "status": {
+      "intro": "Checks whether the data sources are responding.",
+      "latency": "{{ms}} ms",
+      "statuses": {
+        "online": "Online",
+        "degraded": "Warnings",
+        "offline": "Offline",
+        "key_rejected": "Key rejected",
+        "unconfigured": "No key",
+        "disabled": "Disabled"
+      }
+    },
+    "appearance": {
+      "theme": "Theme",
+      "dark": "Dark",
+      "light": "Light",
+      "language": "Language"
+    },
+    "about": {
+      "version": "Version {{version}}",
+      "text": "Charts by the OpenChartsCandle library.",
+      "project": "Project page",
+      "updates": "Updates",
+      "check": "Check for updates",
+      "restart": "Restart and install {{version}}",
+      "checkedAt": "checked {{when}}",
+      "update": {
+        "disabled": "Only in the installed app (no updates in development).",
+        "idle": "The app checks for new versions on start and every 6 hours.",
+        "checking": "Checking…",
+        "latest": "You have the latest version.",
+        "downloading": "Downloading version {{version}}… {{progress}}%",
+        "ready": "Version {{version}} is ready. It installs on restart (or when you close the app).",
+        "error": ""
+      }
+    }
+  },
+  "errors": {
+    "generic": "Something went wrong."
+  },
+  "search": {
+    "title": "Search symbol",
+    "button": "Search",
+    "placeholder": "Symbol or name",
+    "none": "No symbol found.",
+    "hintOpen": "Enter opens it on the active chart · Shift+Enter also adds it to the watchlist",
+    "hintAdd": "Enter adds it to the watchlist",
+    "types": {
+      "all": "All",
+      "crypto": "Crypto",
+      "forex": "Forex",
+      "stock": "Stocks",
+      "index": "Indices",
+      "commodity": "Commodities",
+      "fund": "Funds",
+      "other": "Other"
+    }
+  },
+  "tools": {
+    "panels": {
+      "title": "Tools",
+      "watchlist": "Watchlist (Alt+W)",
+      "alerts": "Alerts (Alt+A)",
+      "notes": "Notes (Alt+N)",
+      "screener": "Screener (Alt+S)"
+    },
+    "flags": {
+      "red": "Red",
+      "blue": "Blue",
+      "green": "Green",
+      "orange": "Orange",
+      "purple": "Purple"
+    },
+    "watchlist": {
+      "name": "Watchlist name",
+      "newName": "New watchlist",
+      "new": "New watchlist",
+      "copy": "Copy this list",
+      "confirmDelete": "Delete the {{name}} watchlist?",
+      "section": "Section name",
+      "sectionName": "Section",
+      "addSection": "Add section",
+      "addSectionAbove": "Section above",
+      "add": "Add symbol",
+      "remove": "Remove from list",
+      "filter": "Filter by colour",
+      "allFlags": "All colours",
+      "symbol": "Symbol",
+      "last": "Last",
+      "change": "Chg",
+      "changePct": "Chg%",
+      "empty": "Empty list. Add symbols with +.",
+      "high": "High",
+      "low": "Low",
+      "open": "Open",
+      "volume": "Volume"
+    },
+    "alerts": {
+      "title": "Alerts",
+      "new": "New alert",
+      "symbol": "Symbol",
+      "condition": "Condition",
+      "price": "Price",
+      "message": "Message",
+      "once": "Only once",
+      "pause": "Pause",
+      "resume": "Resume",
+      "empty": "No alerts. Create one with + or Alt+A.",
+      "confirmDelete": "Delete the {{symbol}} alert at {{price}}?",
+      "triggered": "Fired {{time}} at {{price}}",
+      "conditions": {
+        "crossing": "Crossing",
+        "crossing_up": "Crossing up",
+        "crossing_down": "Crossing down",
+        "greater": "Greater than",
+        "less": "Less than"
+      }
+    },
+    "notes": {
+      "title": "{{symbol}} notes",
+      "all": "All notes",
+      "showAll": "All",
+      "placeholder": "Write a note (Ctrl+Enter saves)",
+      "add": "Save note",
+      "empty": "No notes.",
+      "confirmDelete": "Delete this note?"
+    },
+    "screener": {
+      "title": "Technical screener",
+      "timeframe": "Timeframe",
+      "scan": "Scan",
+      "intro": "Scans the symbols of {{name}}: RSI(14), MACD(12,26,9), EMA 20/50, relative volume and Bollinger %B.",
+      "rating": "Rating",
+      "empty": "Press Scan.",
+      "filters": {
+        "all": "All",
+        "buy": "Buy",
+        "sell": "Sell"
+      },
+      "ratings": {
+        "strong_buy": "Strong buy",
+        "buy": "Buy",
+        "neutral": "Neutral",
+        "sell": "Sell",
+        "strong_sell": "Strong sell"
+      }
+    }
+  },
+  "toolbar": {
+    "compare": "Compare or add symbol",
+    "timeframes": "Intervals",
+    "favorite": "Favourite",
+    "chartType": "Chart type",
+    "indicators": "Indicators",
+    "alert": "Alert",
+    "replay": "Replay",
+    "undo": "Undo",
+    "redo": "Redo",
+    "screenshot": "Chart snapshot",
+    "saveImage": "Save image",
+    "copyImage": "Copy image",
+    "exportCsv": "Export data (CSV)",
+    "fullscreen": "Fullscreen",
+    "sidebar": "Right panel",
+    "live": "Live",
+    "server": "Server",
+    "offline": "Offline",
+    "updateReady": "Update {{version}} ready: restart"
+  },
+  "drawing": {
+    "title": "Drawing tools",
+    "more": "More",
+    "stay": "Stay in drawing mode",
+    "lock": "Lock all drawings",
+    "hide": "Hide all drawings",
+    "objectTree": "Object tree",
+    "removeAll": "Remove drawings",
+    "confirmRemoveAll": "Remove all drawings from this chart?",
+    "magnet": {
+      "off": "Magnet off",
+      "weak": "Weak magnet",
+      "strong": "Strong magnet"
+    }
+  },
+  "chartTypes": {
+    "bars": "Bars",
+    "candles": "Candles",
+    "hollow": "Hollow candles",
+    "heikin": "Heikin Ashi",
+    "line": "Line",
+    "step": "Step line",
+    "area": "Area",
+    "baseline": "Baseline",
+    "renko": "Renko",
+    "linebreak": "Line break",
+    "kagi": "Kagi",
+    "pnf": "Point & figure"
+  }
+}

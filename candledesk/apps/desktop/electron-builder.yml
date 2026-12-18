@@ -1,0 +1,33 @@
+appId: io.github.ttiagosousa.candledesk
+productName: CandleDesk
+copyright: Copyright © 2026 Tiago Sousa
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**
+  - package.json
+# Tudo vai no bundle (electron-vite): a app não leva node_modules (por isso as dependências
+# estão todas em devDependencies no package.json).
+npmRebuild: false
+asar: true
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: build/icon.png
+  artifactName: CandleDesk-Setup-${version}.${ext}
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: CandleDesk
+  uninstallDisplayName: CandleDesk
+  deleteAppDataOnUninstall: false
+# Atualizações automáticas: o electron-updater lê o latest.yml deste release. É um release fixo
+# ("candledesk-latest", nunca marcado como Latest) porque o "Latest" do repositório é o da
+# biblioteca. O workflow candledesk-desktop.yml substitui os ficheiros dele a cada versão.
+publish:
+  provider: generic
+  url: https://github.com/TTiagoSousa/OpenChartsCandle/releases/download/candledesk-latest

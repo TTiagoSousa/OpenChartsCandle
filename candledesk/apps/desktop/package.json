@@ -1,0 +1,40 @@
+{
+  "name": "@candledesk/desktop",
+  "productName": "CandleDesk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CandleDesk: terminal de gráficos para Windows, com a biblioteca OpenChartsCandle.",
+  "author": "Tiago Sousa",
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "preview": "electron-vite preview",
+    "dist": "electron-vite build && electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "@candledesk/charts": "*",
+    "@candledesk/shared": "*",
+    "@types/node": "^22.18.0",
+    "@types/react": "^19.2.14",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.1",
+    "electron": "45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11",
+    "electron-vite": "^6.0.0",
+    "i18next": "^26.3.1",
+    "lucide-react": "^1.91.0",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "react-i18next": "^17.0.8",
+    "sass-embedded": "^1.100.0",
+    "typescript": "~6.0.2",
+    "vite": "^8.0.12"
+  },
+  "license": "GPL-3.0-only",
+  "engines": {
+    "node": ">=22"
+  }
+}

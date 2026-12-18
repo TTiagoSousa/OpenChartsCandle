@@ -1,0 +1,51 @@
+// As cores do admin são as do tema da biblioteca (OpenChartsCandle), para a app e o admin
+// parecerem a mesma coisa. Os componentes usam só var(--…), nunca cores diretas.
+
+:root,
+:root[data-theme='dark'] {
+  --bg: #131722;
+  --panel: #1e222d;
+  --panel-2: #262b38;
+  --line: #2a2e39;
+  --line-2: #363a45;
+  --text: #d1d4dc;
+  --soft: #9598a1;
+  --faint: #6a6d78;
+  --accent: #2962ff;
+  --accent-soft: rgba(41, 98, 255, 0.14);
+  --accent-text: #ffffff;
+  --ok: #26a69a;
+  --ok-soft: rgba(38, 166, 154, 0.15);
+  --warn: #f5a623;
+  --warn-soft: rgba(245, 166, 35, 0.15);
+  --bad: #ef5350;
+  --bad-soft: rgba(239, 83, 80, 0.15);
+  --off: #6a6d78;
+  --off-soft: rgba(106, 109, 120, 0.18);
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+}
+
+:root[data-theme='light'] {
+  --bg: #f0f3fa;
+  --panel: #ffffff;
+  --panel-2: #f5f7fb;
+  --line: #e0e3eb;
+  --line-2: #d1d4dc;
+  --text: #131722;
+  --soft: #50535e;
+  --faint: #868993;
+  --accent: #2962ff;
+  --accent-soft: rgba(41, 98, 255, 0.1);
+  --accent-text: #ffffff;
+  --ok: #089981;
+  --ok-soft: rgba(8, 153, 129, 0.12);
+  --warn: #c77c02;
+  --warn-soft: rgba(199, 124, 2, 0.12);
+  --bad: #e53935;
+  --bad-soft: rgba(229, 57, 53, 0.1);
+  --off: #868993;
+  --off-soft: rgba(134, 137, 147, 0.14);
+  --shadow: 0 8px 24px rgba(19, 23, 34, 0.12);
+  color-scheme: light;
+}

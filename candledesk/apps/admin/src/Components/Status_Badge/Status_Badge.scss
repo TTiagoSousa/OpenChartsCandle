@@ -1,0 +1,33 @@
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  &::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  &.ok {
+    color: var(--ok);
+    background: var(--ok-soft);
+  }
+  &.warn {
+    color: var(--warn);
+    background: var(--warn-soft);
+  }
+  &.bad {
+    color: var(--bad);
+    background: var(--bad-soft);
+  }
+  &.off {
+    color: var(--off);
+    background: var(--off-soft);
+  }
+}

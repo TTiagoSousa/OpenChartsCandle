@@ -1,0 +1,29 @@
+.users-page {
+  .new-user {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    align-items: end;
+    h3 {
+      grid-column: 1 / -1;
+      font-size: 15px;
+    }
+  }
+
+  .role {
+    width: auto;
+    height: 30px;
+  }
+
+  .row-actions,
+  .password-field {
+    display: flex;
+    gap: 4px;
+    justify-content: flex-end;
+  }
+
+  .password-field .input {
+    width: 180px;
+    height: 32px;
+  }
+}

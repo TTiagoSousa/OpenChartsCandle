@@ -1,0 +1,18 @@
+{
+  "name": "@candledesk/charts",
+  "version": "1.1.0-candledesk.0",
+  "private": true,
+  "description": "Cópia de trabalho do terminal de velas da biblioteca OpenChartsCandle (src/candlestick) para o CandleDesk. As mudanças feitas aqui voltam depois para a biblioteca.",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.scss": "./src/styles/main.scss"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.2"
+  }
+}

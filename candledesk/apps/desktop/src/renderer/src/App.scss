@@ -1,0 +1,62 @@
+/* Como no TradingView: cada bloco é um painel sobre o fundo --gap, com 4px entre eles. */
+.app {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  height: 100%;
+  background: var(--gap);
+}
+
+.boot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 100%;
+  color: var(--soft);
+  .actions {
+    display: flex;
+    gap: 8px;
+  }
+}
+
+.app-body {
+  display: flex;
+  gap: 4px;
+  flex: 1;
+  min-height: 0;
+}
+
+.toast {
+  position: fixed;
+  right: 60px;
+  bottom: 16px;
+  z-index: 960;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 380px;
+  padding: 10px 8px 10px 14px;
+  border-radius: 8px;
+  background: var(--panel);
+  border: 1px solid var(--line-2);
+  border-left: 3px solid var(--warn);
+  box-shadow: var(--shadow);
+  color: var(--warn);
+}
+
+.toast-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}

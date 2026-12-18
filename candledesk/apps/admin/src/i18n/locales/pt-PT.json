@@ -1,0 +1,163 @@
+{
+  "app": {
+    "name": "CandleDesk",
+    "admin": "Admin",
+    "loading": "A carregar…"
+  },
+  "nav": {
+    "status": "Estado",
+    "providers": "Fontes e chaves",
+    "users": "Utilizadores",
+    "devices": "Dispositivos",
+    "logout": "Sair",
+    "theme": "Tema",
+    "language": "Idioma",
+    "download": "Transferir a app"
+  },
+  "theme": {
+    "dark": "Escuro",
+    "light": "Claro"
+  },
+  "actions": {
+    "save": "Guardar",
+    "cancel": "Cancelar",
+    "delete": "Apagar",
+    "create": "Criar",
+    "refresh": "Atualizar",
+    "checkNow": "Verificar agora",
+    "confirm": "Confirmar",
+    "back": "Voltar",
+    "open": "Abrir"
+  },
+  "errors": {
+    "generic": "Algo correu mal. Tenta outra vez.",
+    "offline": "O servidor não responde."
+  },
+  "login": {
+    "title": "Entrar no admin",
+    "subtitle": "Só administradores. Os outros utilizadores entram pela app.",
+    "username": "Utilizador",
+    "password": "Password",
+    "submit": "Entrar"
+  },
+  "status": {
+    "title": "Estado das APIs",
+    "subtitle": "Cada API é verificada de minuto a minuto com o pedido mais pequeno que aceita.",
+    "lastCheck": "Última verificação: {{time}}",
+    "latency": "Latência",
+    "uptime": "Disponível (24 h)",
+    "http": "HTTP",
+    "noData": "Ainda sem verificações.",
+    "allOnline": "Tudo a funcionar",
+    "someDown": "{{count}} com problemas",
+    "history": "Últimas 24 horas",
+    "statuses": {
+      "online": "Online",
+      "degraded": "Com avisos",
+      "offline": "Offline",
+      "key_rejected": "Chave recusada",
+      "unconfigured": "Sem chave",
+      "disabled": "Desligada"
+    },
+    "system": {
+      "title": "Servidor",
+      "version": "Versão",
+      "uptime": "A correr há",
+      "users": "Utilizadores",
+      "devices": "Dispositivos",
+      "entries": "Dados guardados",
+      "database": "Base de dados",
+      "memory": "Memória",
+      "node": "Node"
+    }
+  },
+  "providers": {
+    "title": "Fontes e chaves de API",
+    "subtitle": "As fontes de mercado que a app usa quando está ligada a este servidor. As chaves ficam cifradas na base de dados e nunca voltam a ser mostradas.",
+    "enabled": "Ligada",
+    "disabled": "Desligada",
+    "toggle": "Ligar ou desligar a fonte",
+    "noKeysNeeded": "Esta fonte não usa chaves de API.",
+    "key": "Chave de API",
+    "secret": "Segredo",
+    "passphrase": "Frase",
+    "saved": "Chave guardada: {{hint}}",
+    "savedAt": "atualizada a {{time}}",
+    "withSecret": "com segredo",
+    "noKey": "Sem chave guardada.",
+    "replace": "Substituir chave",
+    "remove": "Apagar chave",
+    "confirmRemove": "Apagar a chave de {{name}}? A app deixa de a poder usar.",
+    "keySaved": "Chave guardada.",
+    "keyRemoved": "Chave apagada.",
+    "keyPlaceholder": "Cola aqui a chave"
+  },
+  "users": {
+    "title": "Utilizadores",
+    "subtitle": "Quem pode entrar na app ligada a este servidor. Só os administradores entram neste admin.",
+    "new": "Novo utilizador",
+    "username": "Utilizador",
+    "password": "Password",
+    "role": "Papel",
+    "roles": {
+      "ADMIN": "Administrador",
+      "USER": "Utilizador"
+    },
+    "createdAt": "Criado",
+    "devices": "Dispositivos",
+    "entries": "Dados",
+    "you": "tu",
+    "newPassword": "Nova password",
+    "changePassword": "Mudar password",
+    "passwordChanged": "Password mudada. As sessões deste utilizador terminaram.",
+    "confirmDelete": "Apagar {{name}}? Os perfis, desenhos e definições dele são apagados também.",
+    "created": "Utilizador criado.",
+    "none": "Sem utilizadores."
+  },
+  "profile": {
+    "title": "Dados de {{name}}",
+    "subtitle": "O que a app deste utilizador guardou no servidor: perfis, separadores, gráficos, indicadores e desenhos.",
+    "keys": "Chaves guardadas",
+    "size": "Tamanho",
+    "updatedAt": "Última alteração",
+    "drawings": "Símbolos com desenhos",
+    "theme": "Tema",
+    "language": "Idioma",
+    "profiles": "Perfis",
+    "active": "ativo",
+    "tabs": "{{count}} separadores",
+    "charts_one": "{{count}} gráfico",
+    "charts_other": "{{count}} gráficos",
+    "layout": "disposição {{layout}}",
+    "empty": "Este utilizador ainda não abriu a app ligada ao servidor.",
+    "reset": "Apagar tudo",
+    "confirmReset": "Apagar todos os dados da app de {{name}}? Perfis, separadores, indicadores e desenhos voltam ao início.",
+    "resetDone": "Dados apagados.",
+    "watchlists": "Watchlists",
+    "alerts": "Alertas",
+    "alertsValue": "{{active}} ativos de {{total}}",
+    "notes": "Notas"
+  },
+  "devices": {
+    "title": "Dispositivos",
+    "subtitle": "As instalações da app ligadas a este servidor. Desligar uma termina a sessão dela no momento.",
+    "name": "Nome",
+    "user": "Utilizador",
+    "platform": "Sistema",
+    "version": "Versão",
+    "lastSeen": "Visto",
+    "ip": "IP",
+    "createdAt": "Ligado desde",
+    "revoke": "Desligar",
+    "confirmRevoke": "Desligar {{name}}? A app terá de voltar a entrar.",
+    "none": "Nenhuma app ligada a este servidor."
+  },
+  "time": {
+    "never": "nunca",
+    "justNow": "agora mesmo",
+    "seconds": "há {{count}} s",
+    "minutes": "há {{count}} min",
+    "hours": "há {{count}} h",
+    "days": "há {{count}} d"
+  }
+}

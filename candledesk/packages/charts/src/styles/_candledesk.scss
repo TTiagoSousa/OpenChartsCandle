@@ -1,0 +1,240 @@
+@use 'variables' as *;
+
+// Funcionalidades acrescentadas no CandleDesk (alertas, replay, comparação, árvore de objetos…).
+
+// em barras estreitas os rótulos de texto dos botões novos escondem-se
+.tc-compact .tc-tb-label {
+  display: none;
+}
+
+// ---------------- Bar Replay ----------------
+.tc-replay-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: calc(100% - 90px);
+  padding: 4px 6px;
+  background: $panel;
+  border: 1px solid $border;
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  font-size: 12px;
+  color: $text;
+  white-space: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &__title {
+    color: $accent;
+    display: flex;
+    margin-right: 2px;
+  }
+  &__hint {
+    padding: 0 8px;
+    color: $text-2;
+  }
+  &__btn {
+    width: 30px;
+    height: 30px;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: $radius;
+    color: $text-2;
+    &:hover {
+      background: $hover;
+      color: $text;
+    }
+    svg {
+      width: 24px;
+      height: 24px;
+    }
+  }
+  &__speed,
+  &__qty {
+    height: 26px;
+    background: $panel-2;
+    color: $text;
+    border: 1px solid $border;
+    border-radius: $radius;
+    font: inherit;
+    padding: 0 4px;
+  }
+  &__qty {
+    width: 56px;
+  }
+  &__sep {
+    width: 1px;
+    height: 20px;
+    margin: 0 6px;
+    background: $border;
+    flex: none;
+  }
+  &__trade {
+    height: 26px;
+    padding: 0 10px;
+    margin-left: 4px;
+    border-radius: $radius;
+    background: $panel-2;
+    color: $text;
+    font-weight: 600;
+    &:hover {
+      background: $hover-2;
+    }
+    &.is-buy {
+      background: #2962ff;
+      color: #fff;
+    }
+    &.is-sell {
+      background: #f23645;
+      color: #fff;
+    }
+  }
+  &__status {
+    display: flex;
+    gap: 10px;
+    padding: 0 4px;
+    color: $text-2;
+    .is-up {
+      color: $up;
+    }
+    .is-down {
+      color: $down;
+    }
+  }
+  &__end {
+    color: #ff9800;
+  }
+}
+
+.tc-replay-report {
+  display: grid;
+  gap: 8px;
+  &__stat {
+    display: flex;
+    justify-content: space-between;
+  }
+  &__label {
+    color: $text-2;
+  }
+  &__value {
+    font-weight: 600;
+    &.is-up {
+      color: $up;
+    }
+    &.is-down {
+      color: $down;
+    }
+  }
+}
+
+// ---------------- comparação (linhas na legenda) ----------------
+.tc-legend__compare {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+  &-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex: none;
+  }
+  &-name {
+    color: $text;
+  }
+  &-btn {
+    display: none;
+    width: 18px;
+    height: 18px;
+    color: $text-2;
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+    &:hover {
+      color: $text;
+    }
+  }
+  &:hover &-btn {
+    display: inline-flex;
+  }
+}
+
+// ---------------- árvore de objetos ----------------
+.tc-object-tree {
+  max-height: 60vh;
+  overflow-y: auto;
+  @include scrollbar;
+
+  &__group {
+    padding: 8px 4px 4px;
+    color: $muted;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 32px;
+    padding: 0 4px 0 8px;
+    border-radius: $radius;
+    cursor: pointer;
+    &:hover {
+      background: $hover;
+    }
+    &.is-selected {
+      background: alpha($accent, 0.18);
+    }
+    &.is-hidden .tc-object-tree__name {
+      opacity: 0.45;
+    }
+  }
+  &__icon {
+    display: flex;
+    color: $text-2;
+    svg {
+      width: 22px;
+      height: 22px;
+    }
+  }
+  &__name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  &__btn {
+    width: 26px;
+    height: 26px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: $radius;
+    color: $text-2;
+    svg {
+      width: 20px;
+      height: 20px;
+    }
+    &:hover {
+      background: $hover-2;
+      color: $text;
+    }
+    &.is-active {
+      color: $accent;
+    }
+  }
+  &__empty {
+    padding: 6px 8px;
+    color: $muted;
+  }
+}

@@ -1,0 +1,76 @@
+.status-page {
+  .summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    border-left: 3px solid var(--ok);
+    &.bad {
+      border-left-color: var(--bad);
+    }
+  }
+
+  .checks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 12px;
+  }
+
+  .check {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .check-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    h3 {
+      font-size: 15px;
+    }
+  }
+
+  dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 24px;
+    margin: 0;
+    dt {
+      color: var(--soft);
+      font-size: 12px;
+    }
+    dd {
+      margin: 0;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .check-error {
+    margin: 0;
+    color: var(--bad);
+    font-size: 13px;
+    word-break: break-word;
+  }
+
+  .system {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    h3 {
+      font-size: 15px;
+    }
+  }
+
+  .spin {
+    animation: spin 0.9s linear infinite;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

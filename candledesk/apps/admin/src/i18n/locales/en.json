@@ -1,0 +1,163 @@
+{
+  "app": {
+    "name": "CandleDesk",
+    "admin": "Admin",
+    "loading": "Loading…"
+  },
+  "nav": {
+    "status": "Status",
+    "providers": "Sources and keys",
+    "users": "Users",
+    "devices": "Devices",
+    "logout": "Sign out",
+    "theme": "Theme",
+    "language": "Language",
+    "download": "Download the app"
+  },
+  "theme": {
+    "dark": "Dark",
+    "light": "Light"
+  },
+  "actions": {
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "create": "Create",
+    "refresh": "Refresh",
+    "checkNow": "Check now",
+    "confirm": "Confirm",
+    "back": "Back",
+    "open": "Open"
+  },
+  "errors": {
+    "generic": "Something went wrong. Try again.",
+    "offline": "The server is not responding."
+  },
+  "login": {
+    "title": "Sign in to the admin",
+    "subtitle": "Administrators only. Other users sign in through the app.",
+    "username": "Username",
+    "password": "Password",
+    "submit": "Sign in"
+  },
+  "status": {
+    "title": "API status",
+    "subtitle": "Every API is checked once a minute with the smallest request it accepts.",
+    "lastCheck": "Last check: {{time}}",
+    "latency": "Latency",
+    "uptime": "Uptime (24 h)",
+    "http": "HTTP",
+    "noData": "No checks yet.",
+    "allOnline": "All systems working",
+    "someDown": "{{count}} with problems",
+    "history": "Last 24 hours",
+    "statuses": {
+      "online": "Online",
+      "degraded": "Warnings",
+      "offline": "Offline",
+      "key_rejected": "Key rejected",
+      "unconfigured": "No key",
+      "disabled": "Disabled"
+    },
+    "system": {
+      "title": "Server",
+      "version": "Version",
+      "uptime": "Running for",
+      "users": "Users",
+      "devices": "Devices",
+      "entries": "Saved entries",
+      "database": "Database",
+      "memory": "Memory",
+      "node": "Node"
+    }
+  },
+  "providers": {
+    "title": "Sources and API keys",
+    "subtitle": "The market sources the app uses while connected to this server. Keys are encrypted in the database and never shown again.",
+    "enabled": "On",
+    "disabled": "Off",
+    "toggle": "Turn the source on or off",
+    "noKeysNeeded": "This source does not use API keys.",
+    "key": "API key",
+    "secret": "Secret",
+    "passphrase": "Passphrase",
+    "saved": "Saved key: {{hint}}",
+    "savedAt": "updated {{time}}",
+    "withSecret": "with secret",
+    "noKey": "No key saved.",
+    "replace": "Replace key",
+    "remove": "Delete key",
+    "confirmRemove": "Delete the {{name}} key? The app will no longer be able to use it.",
+    "keySaved": "Key saved.",
+    "keyRemoved": "Key deleted.",
+    "keyPlaceholder": "Paste the key here"
+  },
+  "users": {
+    "title": "Users",
+    "subtitle": "Who can sign in to the app connected to this server. Only administrators can open this admin.",
+    "new": "New user",
+    "username": "Username",
+    "password": "Password",
+    "role": "Role",
+    "roles": {
+      "ADMIN": "Administrator",
+      "USER": "User"
+    },
+    "createdAt": "Created",
+    "devices": "Devices",
+    "entries": "Entries",
+    "you": "you",
+    "newPassword": "New password",
+    "changePassword": "Change password",
+    "passwordChanged": "Password changed. This user's sessions have ended.",
+    "confirmDelete": "Delete {{name}}? Their profiles, drawings and settings are deleted too.",
+    "created": "User created.",
+    "none": "No users."
+  },
+  "profile": {
+    "title": "{{name}}'s data",
+    "subtitle": "What this user's app saved on the server: profiles, tabs, charts, indicators and drawings.",
+    "keys": "Saved keys",
+    "size": "Size",
+    "updatedAt": "Last change",
+    "drawings": "Symbols with drawings",
+    "theme": "Theme",
+    "language": "Language",
+    "profiles": "Profiles",
+    "active": "active",
+    "tabs": "{{count}} tabs",
+    "charts_one": "{{count}} chart",
+    "charts_other": "{{count}} charts",
+    "layout": "layout {{layout}}",
+    "empty": "This user has not opened the app connected to the server yet.",
+    "reset": "Delete everything",
+    "confirmReset": "Delete all of {{name}}'s app data? Profiles, tabs, indicators and drawings start over.",
+    "resetDone": "Data deleted.",
+    "watchlists": "Watchlists",
+    "alerts": "Alerts",
+    "alertsValue": "{{active}} active of {{total}}",
+    "notes": "Notes"
+  },
+  "devices": {
+    "title": "Devices",
+    "subtitle": "App installations connected to this server. Disconnecting one ends its session at once.",
+    "name": "Name",
+    "user": "User",
+    "platform": "System",
+    "version": "Version",
+    "lastSeen": "Seen",
+    "ip": "IP",
+    "createdAt": "Connected since",
+    "revoke": "Disconnect",
+    "confirmRevoke": "Disconnect {{name}}? The app will have to sign in again.",
+    "none": "No apps connected to this server."
+  },
+  "time": {
+    "never": "never",
+    "justNow": "just now",
+    "seconds": "{{count}} s ago",
+    "minutes": "{{count}} min ago",
+    "hours": "{{count}} h ago",
+    "days": "{{count}} d ago"
+  }
+}

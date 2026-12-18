@@ -1,0 +1,189 @@
+/* A barra de cima do TradingView: botões de 34px, sem bordas, realce só ao passar o rato. */
+.header-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 46px;
+  padding: 0 8px;
+  background: var(--bg);
+  flex-shrink: 0;
+  /* Por cima dos gráficos, para os menus abertos daqui não ficarem por baixo deles. */
+  position: relative;
+  z-index: 100;
+  user-select: none;
+}
+
+.svg-icon {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  svg {
+    display: block;
+  }
+}
+
+.hb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px;
+  min-width: 34px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 60ms ease;
+  &:hover:not(:disabled),
+  &.open {
+    background: var(--panel-2);
+  }
+  &:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+  &.on {
+    color: var(--accent);
+  }
+  &.icon {
+    padding: 0;
+  }
+  &.narrow {
+    min-width: 22px;
+  }
+  &.tf {
+    min-width: 32px;
+    padding: 0 6px;
+    font-weight: 500;
+    &.on {
+      background: var(--accent-soft);
+    }
+  }
+  &.labeled span {
+    font-size: 14px;
+  }
+}
+
+.symbol-btn {
+  padding: 0 8px 0 6px;
+  font-size: 15px;
+  strong {
+    font-weight: 600;
+  }
+  .sym-quote {
+    margin-left: -6px;
+    color: var(--soft);
+    font-size: 13px;
+  }
+}
+
+.sym-badge {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.hb-quote {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 0 8px;
+  font-variant-numeric: tabular-nums;
+  .hb-last {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .up {
+    color: var(--ok);
+  }
+  .down {
+    color: var(--bad);
+  }
+}
+
+.hb-sep {
+  width: 1px;
+  height: 26px;
+  margin: 0 4px;
+  background: var(--line);
+  flex-shrink: 0;
+}
+
+.hb-fill {
+  flex: 1;
+}
+
+.hb-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  color: var(--soft);
+  font-size: 12px;
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--ok);
+  }
+  &.offline .dot,
+  &.expired .dot {
+    background: var(--bad);
+  }
+}
+
+.tf-menu {
+  max-height: 60vh;
+  overflow: auto;
+  min-width: 190px;
+}
+
+.tf-row {
+  padding: 0;
+  .tf-name {
+    flex: 1;
+    padding: 6px 10px;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+  }
+  .tf-star {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 28px;
+    border: 0;
+    background: transparent;
+    color: var(--faint);
+    cursor: pointer;
+    &.on {
+      color: var(--warn);
+      svg {
+        fill: currentColor;
+      }
+    }
+  }
+}
+
+.type-menu .menu-item {
+  padding: 4px 10px 4px 4px;
+}
+
+.hb.update-ready {
+  background: var(--accent);
+  color: var(--accent-text);
+  &:hover:not(:disabled) {
+    background: var(--accent);
+    filter: brightness(1.1);
+  }
+}

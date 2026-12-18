@@ -1,0 +1,19 @@
+.shell {
+  display: flex;
+  min-height: 100%;
+  @media (max-width: 760px) {
+    flex-direction: column;
+  }
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+}
+
+.boot {
+  display: grid;
+  place-items: center;
+  height: 100%;
+}

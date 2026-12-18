@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Ícone do CandleDesk: três velas sobre o azul do TradingView. Fonte do build/icon.png. -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2962ff"/>
+      <stop offset="1" stop-color="#1e3fb8"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#bg)"/>
+  <g stroke-linecap="round">
+    <line x1="152" y1="150" x2="152" y2="370" stroke="#f23645" stroke-width="16"/>
+    <rect x="116" y="196" width="72" height="128" rx="12" fill="#f23645"/>
+    <line x1="256" y1="104" x2="256" y2="330" stroke="#ffffff" stroke-width="16"/>
+    <rect x="220" y="140" width="72" height="150" rx="12" fill="#ffffff"/>
+    <line x1="360" y1="170" x2="360" y2="410" stroke="#089981" stroke-width="16"/>
+    <rect x="324" y="214" width="72" height="150" rx="12" fill="#089981"/>
+  </g>
+</svg>

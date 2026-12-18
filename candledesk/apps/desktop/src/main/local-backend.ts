@@ -1,0 +1,98 @@
+import { createHmac } from 'node:crypto';
+import { createProviders, Market, PROVIDERS, type BarsQuery, type CheckResult, type StreamEvent } from '@candledesk/shared';
+import type { StoreChanges } from '../preload/api';
+import type { Backend } from './backend';
+import { config } from './config';
+import { FileStore, storeFile } from './store';
+
+const sign = async (secret: string, payload: string): Promise<string> => createHmac('sha256', secret).update(payload).digest('hex');
+
+/** As fontes correm neste computador, com as chaves guardadas no Windows. */
+export class LocalBackend implements Backend {
+  readonly kind = 'local' as const;
+  private market = new Market(createProviders({ binance: { sign } }), (id) => config().isEnabled(id));
+  private store = new FileStore(storeFile('store.json'));
+
+  symbols() {
+    return this.market.symbols();
+  }
+
+  async bars(query: BarsQuery) {
+    return (await this.market.providerFor(query.symbol)).bars(query);
+  }
+
+  subscribeBars(symbol: string, tf: number, emit: (event: StreamEvent) => void): () => void {
+    let unsub: (() => void) | null = null;
+    let closed = false;
+    void this.market.providerFor(symbol).then(
+      (p) => {
+        if (closed) return;
+        unsub = p.subscribeBars(
+          symbol,
+          tf,
+          (bar) => emit({ type: 'bar', bar }),
+          () => emit({ type: 'resync' }),
+        );
+      },
+      () => undefined,
+    );
+    return () => {
+      closed = true;
+      unsub?.();
+    };
+  }
+
+  subscribeQuotes(symbols: string[], emit: (event: StreamEvent) => void): () => void {
+    const unsubs: (() => void)[] = [];
+    let closed = false;
+    void (async () => {
+      const groups = new Map<string, string[]>();
+      for (const s of symbols) {
+        try {
+          const p = await this.market.providerFor(s);
+          groups.set(p.id, [...(groups.get(p.id) ?? []), s]);
+        } catch {
+          /* símbolo de uma fonte desligada */
+        }
+      }
+      if (closed) return;
+      for (const [id, list] of groups) {
+        const p = this.market.all().find((x) => x.id === id);
+        if (p) unsubs.push(p.subscribeQuotes(list, (quote) => emit({ type: 'quote', quote })));
+      }
+    })();
+    return () => {
+      closed = true;
+      unsubs.forEach((u) => u());
+    };
+  }
+
+  async storeAll() {
+    return this.store.all();
+  }
+
+  storeApply(changes: StoreChanges): void {
+    this.store.apply(changes);
+  }
+
+  async health(): Promise<CheckResult[]> {
+    const results = await Promise.all(
+      PROVIDERS.map(async (info): Promise<CheckResult[]> => {
+        const provider = this.market.provider(info.id);
+        if (!provider) return [];
+        if (!config().isEnabled(info.id)) {
+          return [
+            { id: info.id, provider: info.id, label: info.name, status: 'disabled', latencyMs: null, checkedAt: new Date().toISOString() },
+          ];
+        }
+        return provider.probe(config().credentials(info.id));
+      }),
+    );
+    return results.flat();
+  }
+
+  async close(): Promise<void> {
+    this.store.flush();
+    this.market.close();
+  }
+}
