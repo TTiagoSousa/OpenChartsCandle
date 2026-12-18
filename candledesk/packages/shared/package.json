@@ -1,6 +1,6 @@
 {
   "name": "@candledesk/shared",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Tipos, fontes de mercado (simulador, Binance, Bybit, OKX, Yahoo Finance) e o modelo da área de trabalho, partilhados pelo servidor, pelo admin e pela app.",
   "main": "./dist/cjs/index.js",
