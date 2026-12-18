@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="pt-PT">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CandleDesk · Transferir para Windows</title>
+    <meta name="description" content="CandleDesk: terminal de gráficos para Windows ao estilo TradingView, com servidor próprio. Transferir o instalador." />
+    <link rel="icon" href="icon.svg" />
+    <style>
+      /* Página de download do CandleDesk (GitHub Pages). Paleta do TradingView, sem dependências. */
+      :root {
+        --bg: #131722;
+        --gap: #0c0e15;
+        --panel: #1e222d;
+        --line: #2a2e39;
+        --text: #d1d4dc;
+        --soft: #b2b5be;
+        --faint: #787b86;
+        --accent: #2962ff;
+        --ok: #089981;
+        --bad: #f23645;
+        --warn: #f7a600;
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--gap);
+        color: var(--text);
+        font: 15px/1.55 -apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif;
+      }
+      a {
+        color: var(--accent);
+      }
+      .wrap {
+        max-width: 1040px;
+        margin: 0 auto;
+        padding: 0 20px;
+      }
+      header {
+        background: var(--bg);
+        border-bottom: 1px solid var(--line);
+      }
+      header .wrap {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        height: 60px;
+      }
+      header img {
+        width: 30px;
+        height: 30px;
+      }
+      header strong {
+        font-size: 18px;
+      }
+      header nav {
+        margin-left: auto;
+        display: flex;
+        gap: 18px;
+        font-size: 14px;
+      }
+      header nav a {
+        color: var(--soft);
+        text-decoration: none;
+      }
+      header nav a:hover {
+        color: var(--text);
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: 1.1fr 0.9fr;
+        gap: 40px;
+        align-items: center;
+        padding: 64px 0 40px;
+      }
+      h1 {
+        margin: 0 0 14px;
+        font-size: 42px;
+        line-height: 1.15;
+      }
+      .lead {
+        margin: 0 0 28px;
+        color: var(--soft);
+        font-size: 17px;
+      }
+      .download {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 26px;
+        border-radius: 8px;
+        background: var(--accent);
+        color: #fff;
+        font-size: 17px;
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .download:hover {
+        filter: brightness(1.1);
+      }
+      .download[aria-disabled='true'] {
+        opacity: 0.5;
+        pointer-events: none;
+      }
+      .meta {
+        margin-top: 12px;
+        color: var(--faint);
+        font-size: 13px;
+      }
+      .shot {
+        border-radius: 10px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        padding: 14px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+      }
+      .shot svg {
+        display: block;
+        width: 100%;
+        height: auto;
+      }
+      section {
+        padding: 28px 0;
+      }
+      h2 {
+        margin: 0 0 16px;
+        font-size: 22px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 14px;
+      }
+      .card {
+        padding: 18px;
+        border-radius: 8px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+      }
+      .card h3 {
+        margin: 0 0 6px;
+        font-size: 16px;
+      }
+      .card p {
+        margin: 0;
+        color: var(--soft);
+        font-size: 14px;
+      }
+      .note {
+        padding: 14px 18px;
+        border-radius: 8px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-left: 3px solid var(--warn);
+        color: var(--soft);
+        font-size: 14px;
+      }
+      .note strong {
+        color: var(--text);
+      }
+      ol {
+        margin: 0;
+        padding-left: 20px;
+        color: var(--soft);
+      }
+      ol li {
+        margin: 6px 0;
+      }
+      code {
+        padding: 1px 6px;
+        border-radius: 4px;
+        background: var(--panel);
+        font-size: 13px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      th,
+      td {
+        padding: 10px 12px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+      }
+      th {
+        color: var(--faint);
+        font-weight: 500;
+      }
+      footer {
+        padding: 30px 0 50px;
+        color: var(--faint);
+        font-size: 13px;
+      }
+      @media (max-width: 820px) {
+        .hero,
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        h1 {
+          font-size: 32px;
+        }
+        header nav {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="wrap">
+        <img src="icon.svg" alt="" />
+        <strong>CandleDesk</strong>
+        <nav>
+          <a href="#funcionalidades">Funcionalidades</a>
+          <a href="#instalar">Instalar</a>
+          <a href="#versoes">Versões</a>
+          <a href="https://github.com/TTiagoSousa/OpenChartsCandle/tree/main/candledesk" target="_blank" rel="noopener">Código ↗</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="wrap">
+      <div class="hero">
+        <div>
+          <h1>Gráficos ao estilo TradingView, no teu Windows.</h1>
+          <p class="lead">
+            Perfis, separadores, até 8 gráficos por separador, mais de 100 indicadores, desenhos, alertas, replay e screener. Usa sozinho ou liga ao teu servidor
+            para ter tudo igual em todos os computadores.
+          </p>
+          <a class="download" id="download" href="https://github.com/TTiagoSousa/OpenChartsCandle/releases/download/candledesk-latest/CandleDesk-Setup.exe">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12M7 10l5 5 5-5M5 21h14" />
+            </svg>
+            <span id="download-label">Transferir para Windows</span>
+          </a>
+          <div class="meta" id="meta">Windows 10 e 11 (64 bits) · atualiza-se sozinho</div>
+        </div>
+        <div class="shot" aria-hidden="true">
+          <svg viewBox="0 0 400 240">
+            <rect width="400" height="240" fill="#131722" />
+            <rect x="0" y="0" width="400" height="18" fill="#1e222d" />
+            <rect x="0" y="22" width="22" height="218" fill="#1e222d" />
+            <rect x="320" y="22" width="80" height="218" fill="#1e222d" />
+            <g stroke="#2a2e39">
+              <path d="M26 70h290M26 120h290M26 170h290M26 220h290" />
+            </g>
+            <polyline points="30,190 60,170 90,180 120,140 150,150 180,110 210,120 240,85 270,95 300,60" fill="none" stroke="#2962ff" stroke-width="1.5" />
+            <g>
+              <rect x="40" y="160" width="10" height="30" fill="#f23645" />
+              <rect x="70" y="150" width="10" height="28" fill="#089981" />
+              <rect x="100" y="150" width="10" height="34" fill="#f23645" />
+              <rect x="130" y="120" width="10" height="32" fill="#089981" />
+              <rect x="160" y="125" width="10" height="26" fill="#f23645" />
+              <rect x="190" y="95" width="10" height="34" fill="#089981" />
+              <rect x="220" y="100" width="10" height="22" fill="#f23645" />
+              <rect x="250" y="70" width="10" height="32" fill="#089981" />
+              <rect x="280" y="72" width="10" height="20" fill="#f23645" />
+            </g>
+            <g fill="#d1d4dc" opacity=".5">
+              <rect x="326" y="30" width="60" height="6" rx="3" />
+              <rect x="326" y="46" width="66" height="5" rx="2.5" />
+              <rect x="326" y="60" width="66" height="5" rx="2.5" />
+              <rect x="326" y="74" width="66" height="5" rx="2.5" />
+              <rect x="326" y="88" width="66" height="5" rx="2.5" />
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <section id="funcionalidades">
+        <h2>Funcionalidades</h2>
+        <div class="grid">
+          <div class="card">
+            <h3>Como o TradingView</h3>
+            <p>Barra de cima, barra de desenho e painel da direita iguais. Tema escuro e claro, atalhos de teclado e pesquisa global (Ctrl+K).</p>
+          </div>
+          <div class="card">
+            <h3>Gráficos e indicadores</h3>
+            <p>12 tipos de gráfico (incluindo Renko, Kagi e Ponto e Figura), mais de 100 indicadores, desenhos, comparar símbolos e régua.</p>
+          </div>
+          <div class="card">
+            <h3>Vários gráficos</h3>
+            <p>Perfis e separadores com até 8 gráficos e 16 disposições, com o mesmo símbolo ou intervalo em todos.</p>
+          </div>
+          <div class="card">
+            <h3>Alertas</h3>
+            <p>Desenhados no gráfico ou no painel, com notificações do Windows mesmo com outro símbolo aberto.</p>
+          </div>
+          <div class="card">
+            <h3>Replay e screener</h3>
+            <p>Bar Replay com paper trading e relatório, screener técnico da watchlist, notas por símbolo.</p>
+          </div>
+          <div class="card">
+            <h3>O teu servidor</h3>
+            <p>Liga a app ao teu servidor CandleDesk (Proxmox): fontes, chaves de API, perfis e desenhos iguais em todos os computadores.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="instalar">
+        <h2>Instalar</h2>
+        <ol>
+          <li>Transfere o instalador e abre-o.</li>
+          <li>Escolhe a pasta e termina a instalação. Fica um atalho no ambiente de trabalho.</li>
+          <li>A app abre em modo local. Para usares o teu servidor: <strong>Definições → Ligação</strong>, com o endereço, o utilizador e a password.</li>
+          <li>As versões novas instalam-se sozinhas: a app descarrega-as e pede para reiniciar.</li>
+        </ol>
+        <p class="note">
+          <strong>Aviso do Windows:</strong> o instalador ainda não tem assinatura digital. O Windows pode mostrar “O Windows protegeu o seu PC”: carrega em
+          <em>Mais informações → Executar mesmo assim</em>. Com o <em>Smart App Control</em> ligado, o Windows bloqueia-o sem dar essa opção.
+        </p>
+        <p class="note">
+          <strong>Servidor:</strong> o guia para instalar o servidor e o admin num container do Proxmox está em
+          <a href="https://github.com/TTiagoSousa/OpenChartsCandle/tree/main/candledesk/deploy/proxmox" target="_blank" rel="noopener">deploy/proxmox</a>.
+        </p>
+      </section>
+
+      <section id="versoes">
+        <h2>Versões</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Versão</th>
+              <th>Data</th>
+              <th>Instalador</th>
+            </tr>
+          </thead>
+          <tbody id="versions">
+            <tr>
+              <td colspan="3">A carregar…</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      CandleDesk usa os gráficos da biblioteca <a href="../">OpenChartsCandle</a>. A app de desktop é distribuída sob a licença GPL-3.0.
+    </footer>
+
+    <script>
+      // Lê os releases do GitHub: a versão atual (release fixo candledesk-latest) e o histórico (candledesk-vX.Y.Z).
+      (async () => {
+        const REPO = 'TTiagoSousa/OpenChartsCandle';
+        const fmtDate = (iso) => new Date(iso).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short', year: 'numeric' });
+        const fmtSize = (b) => (b / 1048576).toFixed(0) + ' MB';
+        const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+        const tbody = document.getElementById('versions');
+        try {
+          const res = await fetch(`https://api.github.com/repos/${REPO}/releases?per_page=100`);
+          if (!res.ok) throw new Error(String(res.status));
+          const releases = (await res.json()).filter((r) => /^candledesk-v\d+\.\d+\.\d+$/.test(r.tag_name) && !r.draft);
+          if (!releases.length) {
+            tbody.innerHTML = '<tr><td colspan="3">Ainda não há versões publicadas.</td></tr>';
+            const btn = document.getElementById('download');
+            btn.setAttribute('aria-disabled', 'true');
+            document.getElementById('download-label').textContent = 'Primeira versão em breve';
+            return;
+          }
+          tbody.innerHTML = releases
+            .map((r) => {
+              const exe = r.assets.find((a) => /^CandleDesk-Setup-.*\.exe$/.test(a.name));
+              const v = r.tag_name.replace('candledesk-v', '');
+              return `<tr><td><a href="${esc(r.html_url)}" target="_blank" rel="noopener">${esc(v)}</a></td><td>${fmtDate(r.published_at)}</td><td>${
+                exe ? `<a href="${esc(exe.browser_download_url)}">${esc(exe.name)}</a> · ${fmtSize(exe.size)}` : '—'
+              }</td></tr>`;
+            })
+            .join('');
+          const latest = releases[0];
+          const exe = latest.assets.find((a) => /^CandleDesk-Setup-.*\.exe$/.test(a.name));
+          document.getElementById('download-label').textContent = `Transferir para Windows · ${latest.tag_name.replace('candledesk-v', '')}`;
+          if (exe) {
+            document.getElementById('download').href = exe.browser_download_url;
+            document.getElementById('meta').textContent = `Windows 10 e 11 (64 bits) · ${fmtSize(exe.size)} · ${fmtDate(latest.published_at)} · atualiza-se sozinho`;
+          }
+        } catch {
+          tbody.innerHTML = '<tr><td colspan="3"><a href="https://github.com/' + REPO + '/releases" target="_blank" rel="noopener">Ver as versões no GitHub</a></td></tr>';
+        }
+      })();
+    </script>
+  </body>
+</html>
