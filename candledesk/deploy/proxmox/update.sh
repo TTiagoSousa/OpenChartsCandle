@@ -7,11 +7,13 @@
 #   candledesk-update candledesk-v0.2.0     # a specific release
 #   candledesk-update develop               # a branch (testing)
 #   FORCE=1 candledesk-update               # rebuild even if nothing changed
+#   candledesk-update --from-request        # the version asked for in the admin (systemd runs this)
 #
 # The repository is shared with the chart library: its vX.Y.Z tags are releases of the
 # library and are never installed here; only candledesk-vX.Y.Z tags count.
 #
-# There is no "Update" button in the admin yet: this runs from the console only.
+# The admin's Versions page writes the version to $REQUEST_FILE and the
+# candledesk-updater.path unit runs this with --from-request (releases only, never a branch).
 # Progress goes to $STATE_DIR/status.json and the output to $STATE_DIR/update.log.
 #
 # Root never runs the scripts in the repo, which belongs to the app user (it could change
@@ -73,8 +75,19 @@ if [ "${CANDLEDESK_STAGE:-1}" = 1 ]; then
   # One update (or restore) at a time; the lock is inherited by stage 2.
   exec 9>"$STATE_DIR/.lock"
   flock -n 9 || die "Another update or restore is already running."
+  if [ "$FROM_REQUEST" = 1 ] && [ -z "$TARGET" ]; then
+    STARTED_AT="$(date -Is)"; TARGET_LABEL=""
+    status failed request "Invalid update request"
+    die "Invalid update request (not a release)."
+  fi
 
   TARGET="${1:-latest}"
+  FROM_REQUEST=0
+  if [ "$TARGET" = "--from-request" ]; then
+    # Lido e apagado antes do cadeado: enquanto o ficheiro existe, a path unit volta a correr.
+    FROM_REQUEST=1
+    TARGET="$(read_update_request)"
+  fi
   STARTED_AT="$(date -Is)"
   TARGET_LABEL="$TARGET"
   # vX.Y.Z is a release of the chart library that shares the repository, not of CandleDesk.
@@ -104,6 +117,12 @@ if [ "${CANDLEDESK_STAGE:-1}" = 1 ]; then
     [ -n "$TARGET" ] || TARGET=main
   fi
   TARGET_LABEL="$TARGET"
+  # Pedido do admin: só para a frente (as migrações da base de dados não andam para trás).
+  if [ "$FROM_REQUEST" = 1 ] && [[ "$FROM_LABEL" =~ $RELEASE_RE ]] && [[ "$TARGET" =~ $RELEASE_RE ]] \
+      && [ "$(printf "%s\n%s\n" "$FROM_LABEL" "$TARGET" | sort -V | tail -1)" = "$FROM_LABEL" ]; then
+    status failed request "$TARGET is not newer than $FROM_LABEL"
+    die "$TARGET is not newer than the installed $FROM_LABEL."
+  fi
 
   # What is really running: the commit of the last update that finished. HEAD is not
   # enough — an update cut off after the checkout (power loss) left it on the new tag
@@ -249,6 +268,7 @@ install_root_scripts "$UPDATE_WORK/scripts"
 configure_service
 configure_backup_cron
 install_commands
+configure_updater
 configure_nginx
 step restart "Restarting the server";                  restart_backend; wait_public
 # After the restart: the pages already open keep the previous files until they reload.

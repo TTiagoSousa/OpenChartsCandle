@@ -33,7 +33,7 @@ mas só compila o que o servidor precisa (`packages/shared`, `apps/server`, `app
 | Backups | `/var/backups/candledesk`, todos os dias às 03:30 e antes de cada atualização (`…-before-update.sql.gz`), 14 dias |
 | Credenciais geradas | `/root/candledesk-credentials.txt` |
 | Scripts que o root corre | `/usr/local/lib/candledesk` (cópia do root de `candledesk/deploy/proxmox`; o cron e `candledesk-*` apontam para lá) |
-| Estado das atualizações | `/var/lib/candledesk-updates/state` (do root, legível pelo grupo `candledesk`) e a cópia do repositório do root em `…/repo.git` |
+| Estado das atualizações | `/var/lib/candledesk-updates/state` (do root, legível pelo grupo `candledesk`), os pedidos do admin em `…/request` (do utilizador `candledesk`) e a cópia do repositório do root em `…/repo.git` |
 
 ## 1. Criar e instalar
 
@@ -148,8 +148,15 @@ as guarda cifradas na base de dados.
 
 ## 4. Atualizar
 
-Ainda **não há botão de atualizar no admin**: as atualizações fazem-se pela consola, dentro
-do CT. (Não há units `.path` à espera de pedidos da app.)
+A partir da 0.3.0, a página **Versões** do admin mostra as versões publicadas e instala uma
+mais recente com um botão. O servidor (sem privilégios) só escreve a versão em
+`/var/lib/candledesk-updates/request/update`. A unit `candledesk-updater.path` (root) vê o
+ficheiro e corre `candledesk-update --from-request`, que aceita só tags `candledesk-vX.Y.Z`
+mais recentes do que a instalada. O ficheiro é lido como o utilizador da app e um pedido
+inválido nunca é escrito no log.
+
+Uma instalação anterior à 0.3.0 ainda não tem a unit: atualiza-se uma vez pela consola, e a
+partir daí pelo admin. A consola continua a funcionar:
 
 ```bash
 candledesk-update                      # a última release (tag candledesk-vX.Y.Z)

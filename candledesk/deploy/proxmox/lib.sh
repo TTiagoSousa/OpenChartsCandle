@@ -44,6 +44,11 @@ SERVER_WORKSPACES=(@candledesk/shared @candledesk/server @candledesk/admin)
 #   repo.git   a cópia do repositório só do root
 UPDATES_DIR="/var/lib/candledesk-updates"
 STATE_DIR="$UPDATES_DIR/state"
+# O botão "Atualizar" do admin: o servidor (sem privilégios) só escreve aqui o ficheiro
+# REQUEST_FILE com a versão; a unit candledesk-updater.path (root) vê-o e corre o
+# candledesk-update. A pasta é do utilizador da app e o root nunca segue atalhos lá dentro.
+REQUEST_DIR="$UPDATES_DIR/request"
+REQUEST_FILE="$REQUEST_DIR/update"
 # Os scripts que o root corre (cron, /usr/bin/candledesk-*) são uma cópia do root — nunca
 # os ficheiros de $REPO_DIR, que o utilizador da app (e o que corre como ele, o servidor
 # ou um postinstall do npm) pode mudar.
@@ -79,6 +84,8 @@ BUILD_PATHS=(
 # rollback (snapshot_system / restore_system).
 SYSTEM_PATHS=(
   "/etc/systemd/system/${SERVICE}.service"
+  /etc/systemd/system/candledesk-updater.path
+  /etc/systemd/system/candledesk-updater.service
   /etc/systemd/system/postgresql@.service.d/candledesk.conf
   /etc/nginx/sites-available/candledesk
   /etc/nginx/snippets/candledesk-headers.conf
@@ -162,6 +169,26 @@ ensure_update_dirs() {
   chmod 755 "$UPDATES_DIR"
   chown root:"$APP_USER" "$STATE_DIR"
   chmod 750 "$STATE_DIR"
+  # Um atalho posto no lugar da pasta não conta: volta a ser uma pasta.
+  if [ -L "$REQUEST_DIR" ] || { [ -e "$REQUEST_DIR" ] && [ ! -d "$REQUEST_DIR" ]; }; then rm -f "$REQUEST_DIR"; fi
+  mkdir -p "$REQUEST_DIR"
+  chown "$APP_USER":"$APP_USER" "$REQUEST_DIR"
+  chmod 750 "$REQUEST_DIR"
+}
+
+# read_update_request — lê e apaga o pedido do admin. Escreve a versão pedida, ou nada
+# se o pedido não for um ficheiro normal ou não tiver o formato de uma release. O conteúdo
+# de um pedido inválido nunca vai para o log nem para o status.json (podia ser um atalho
+# para um ficheiro do sistema).
+read_update_request() {
+  local value=""
+  if regular_file "$REQUEST_FILE"; then
+    # Lido como o utilizador da app: trocar o ficheiro por um atalho entretanto não dá
+    # acesso a nada que ele já não pudesse ler.
+    value="$(as_app head -c 64 -- "$REQUEST_FILE" 2>/dev/null | tr -d "[:space:]" || true)"
+  fi
+  rm -f "$REQUEST_FILE"
+  if [ "$value" = latest ] || [[ "$value" =~ $RELEASE_RE ]]; then printf "%s" "$value"; fi
 }
 
 # write_state_file NAME < conteúdo — escreve $STATE_DIR/NAME de forma atómica (mktemp
@@ -656,6 +683,8 @@ Group=${APP_USER}
 WorkingDirectory=${SERVER_DIR}
 EnvironmentFile=${ENV_FILE}
 Environment=HOME=${APP_HOME}
+# Para a página Versões do admin: lê state/ e escreve o pedido em request/.
+Environment=CANDLEDESK_UPDATES_DIR=${UPDATES_DIR}
 # O postgresql.service do Debian só embrulha os clusters (postgresql@…) e dá-se por
 # arrancado antes de eles aceitarem ligações: espera até 60 s que a base responda (depois
 # de reiniciar a máquina, o arranque do Nest falhava a meio).
@@ -852,6 +881,41 @@ configure_backup_cron() {
 # com o Postgres a correr nem sempre é consistente; o dump é.
 30 3 * * * root ${ROOT_LIB}/backup.sh >/var/log/candledesk-backup.log 2>&1
 EOF
+}
+
+# O botão "Atualizar" do admin: quando aparece $REQUEST_FILE, o systemd corre o
+# candledesk-update (a cópia do root) com --from-request. Enquanto a atualização corre, um
+# novo pedido espera; o candledesk-update apaga-o logo ao ler.
+configure_updater() {
+  ensure_update_dirs
+  cat > /etc/systemd/system/candledesk-updater.path <<EOF
+# Written by CandleDesk (candledesk/deploy/proxmox/lib.sh) — candledesk-update overwrites it.
+[Unit]
+Description=CandleDesk update requested from the admin
+
+[Path]
+PathExists=${REQUEST_FILE}
+Unit=candledesk-updater.service
+
+[Install]
+WantedBy=multi-user.target
+EOF
+  cat > /etc/systemd/system/candledesk-updater.service <<EOF
+# Written by CandleDesk (candledesk/deploy/proxmox/lib.sh) — candledesk-update overwrites it.
+[Unit]
+Description=CandleDesk update (requested from the admin)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/candledesk-update --from-request
+# Uma atualização (npm ci, build, migrações) pode demorar.
+TimeoutStartSec=1h
+EOF
+  systemctl daemon-reload
+  systemctl enable candledesk-updater.path >/dev/null 2>&1
+  # Durante uma atualização pedida pelo admin, o restart da path unit pararia a própria
+  # atualização: só se arranca, nunca se reinicia aqui.
+  systemctl start candledesk-updater.path
 }
 
 # candledesk-update / candledesk-config / candledesk-restore, a apontar para a cópia do

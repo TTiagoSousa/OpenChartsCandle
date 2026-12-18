@@ -211,6 +211,7 @@ as_app git -C "$REPO_DIR" rev-parse HEAD | write_state_file installed-commit
 
 msg "Installing the candledesk-update, candledesk-config and candledesk-restore commands…"
 install_commands
+configure_updater
 configure_backup_cron
 systemctl enable --now cron >/dev/null
 
