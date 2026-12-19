@@ -23,12 +23,15 @@ const hint = (key: string) => (key.length <= 4 ? '••••' : `••••$
 @Injectable()
 export class ProviderService implements OnModuleInit, OnModuleDestroy {
   private enabled = new Map<ProviderId, boolean>();
+  /** As credenciais decifradas das fontes que precisam delas para os dados (OANDA, Shinnytech), em memória. */
+  private keyed = new Map<ProviderId, Credentials>();
   readonly market: Market;
 
   constructor(private readonly prisma: PrismaService) {
     this.market = new Market(
       createProviders({
         binance: { sign: async (secret, payload) => createHmac('sha256', secret).update(payload).digest('hex') },
+        credentials: (id) => this.keyed.get(id) ?? null,
       }),
       (id) => this.isEnabled(id),
     );
@@ -37,6 +40,16 @@ export class ProviderService implements OnModuleInit, OnModuleDestroy {
   async onModuleInit() {
     const rows = await this.prisma.providerSetting.findMany();
     for (const row of rows) if (isProviderId(row.provider)) this.enabled.set(row.provider, row.enabled);
+    for (const p of PROVIDERS) if (p.needsKey) await this.loadKeyed(p.id);
+  }
+
+  /** Lê para memória as credenciais de uma fonte que precisa delas e avisa-a. */
+  private async loadKeyed(id: ProviderId) {
+    if (!providerInfo(id)?.needsKey) return;
+    const c = await this.credentials(id).catch(() => null);
+    if (c) this.keyed.set(id, c);
+    else this.keyed.delete(id);
+    this.market.credentialsChanged(id);
   }
 
   onModuleDestroy() {
@@ -90,12 +103,14 @@ export class ProviderService implements OnModuleInit, OnModuleDestroy {
       keyHint: hint(dto.key.trim()),
     };
     await this.prisma.credential.upsert({ where: { provider: id }, create: { provider: id, ...data }, update: data });
+    await this.loadKeyed(id);
     return { ok: true };
   }
 
   async removeCredentials(rawId: string) {
     const id = this.assertProvider(rawId);
     await this.prisma.credential.deleteMany({ where: { provider: id } });
+    await this.loadKeyed(id);
     return { ok: true };
   }
 

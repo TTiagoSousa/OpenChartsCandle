@@ -9,6 +9,11 @@ import { trustedProxies } from './utils/trustedProxies';
 import { PrismaExceptionFilter } from './prisma/prismaException.filter';
 import { requestRateLimit } from './utils/rateLimit/requestRateLimit';
 import { MAX_VALUE_BYTES } from '@candledesk/shared';
+import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
+
+// Alguns servidores de mercado (Eastmoney na China) demoram mais de 250 ms a aceitar a ligação, o
+// tempo que o Node dá a cada endereço por omissão: sem isto metade dos pedidos falhava.
+setDefaultAutoSelectFamilyAttemptTimeout(1000);
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {

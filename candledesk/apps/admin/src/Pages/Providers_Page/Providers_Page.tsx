@@ -17,6 +17,7 @@ const Credentials_Form = ({ provider, onSaved }: { provider: ProviderRow; onSave
   const [passphrase, setPassphrase] = useState('');
   const [busy, setBusy] = useState(false);
   const fields = provider.credentialFields;
+  const labels = provider.credentialLabels ?? {};
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -52,18 +53,18 @@ const Credentials_Form = ({ provider, onSaved }: { provider: ProviderRow; onSave
   return (
     <form className="credentials-form" onSubmit={(e) => void submit(e)} autoComplete="off">
       <label className="field">
-        <span>{t('providers.key')}</span>
+        <span>{labels.key ?? t('providers.key')}</span>
         <input className="input" value={key} onChange={(e) => setKey(e.target.value)} placeholder={t('providers.keyPlaceholder')} required minLength={4} />
       </label>
       {fields.includes('secret') && (
         <label className="field">
-          <span>{t('providers.secret')}</span>
+          <span>{labels.secret ?? t('providers.secret')}</span>
           <input className="input" type="password" value={secret} onChange={(e) => setSecret(e.target.value)} autoComplete="new-password" />
         </label>
       )}
       {fields.includes('passphrase') && (
         <label className="field">
-          <span>{t('providers.passphrase')}</span>
+          <span>{labels.passphrase ?? t('providers.passphrase')}</span>
           <input className="input" type="password" value={passphrase} onChange={(e) => setPassphrase(e.target.value)} autoComplete="new-password" />
         </label>
       )}

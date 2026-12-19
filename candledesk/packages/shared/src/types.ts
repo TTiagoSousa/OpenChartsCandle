@@ -25,7 +25,21 @@ export interface Quote {
 }
 
 /** Os ids das fontes de mercado. */
-export type ProviderId = 'simulator' | 'binance' | 'bybit' | 'okx' | 'coinbase' | 'yahoo';
+export type ProviderId =
+  | 'simulator'
+  | 'binance'
+  | 'bybit'
+  | 'okx'
+  | 'coinbase'
+  | 'yahoo'
+  | 'mexc'
+  | 'bitget'
+  | 'bitstamp'
+  | 'hyperliquid'
+  | 'eastmoney'
+  | 'tqsdk'
+  | 'oanda'
+  | 'biquote';
 
 export interface MarketSymbol {
   symbol: string;

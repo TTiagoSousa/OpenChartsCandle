@@ -458,7 +458,8 @@ describe('yahoo: pedidos', () => {
     const y = yahoo(fakeYahoo(calls, { status: (host) => (host.startsWith('query1') ? 429 : 200) }));
     await y.bars({ symbol: 'EURUSD=X', tf: 3600, to: NOW, countBack: 10 });
     expect(calls.map((c) => c.url.host)).toEqual(['query1.finance.yahoo.com', 'query2.finance.yahoo.com']);
-    const checks = await y.probe();
+    // As verificações dos hosts (as das reservas e das listas vêm a seguir).
+    const checks = (await y.probe()).filter((c) => c.id.startsWith('yahoo.query'));
     expect(checks.map((c) => [c.id, c.status])).toEqual([
       ['yahoo.query1', 'offline'],
       ['yahoo.query2', 'online'],
@@ -505,6 +506,7 @@ describe('market com todas as fontes', () => {
         bybit: { fetch: offline },
         okx: { fetch: offline },
         coinbase: { fetch: offline },
+        yahoo: { fetch: offline },
       }),
     );
     const symbols = await market.symbols();
@@ -524,8 +526,12 @@ describe('market com todas as fontes', () => {
   });
 
   it('cada fonte tem a sua descrição e os campos de credenciais', () => {
-    expect(PROVIDERS.map((p) => p.id)).toEqual(['simulator', 'binance', 'bybit', 'okx', 'coinbase', 'yahoo']);
+    expect(PROVIDERS.map((p) => p.id)).toEqual([
+      'simulator', 'binance', 'bybit', 'okx', 'coinbase', 'yahoo', 'eastmoney', 'mexc', 'bitget', 'bitstamp', 'hyperliquid', 'biquote', 'oanda', 'tqsdk',
+    ]);
     expect(PROVIDERS.find((p) => p.id === 'okx')!.credentialFields).toEqual(['key', 'secret', 'passphrase']);
-    expect(PROVIDERS.every((p) => !p.needsKey)).toBe(true);
+    // Só a OANDA e a Shinnytech precisam de conta para os dados; as outras são públicas.
+    expect(PROVIDERS.filter((p) => p.needsKey).map((p) => p.id)).toEqual(['oanda', 'tqsdk']);
+    expect(createProviders().size).toBe(PROVIDERS.length);
   });
 });

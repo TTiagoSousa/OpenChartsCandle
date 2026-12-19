@@ -1,4 +1,4 @@
-import type { MarketSymbol, ProviderId } from '../types';
+import type { Credentials, MarketSymbol, ProviderId } from '../types';
 import { BinanceProvider, type BinanceOptions } from './binance';
 import { BybitProvider, type BybitOptions } from './bybit';
 import { CoinbaseProvider, type CoinbaseOptions } from './coinbase';
@@ -6,6 +6,14 @@ import { OkxProvider, type OkxOptions } from './okx';
 import type { MarketProvider } from './provider';
 import { SimulatorProvider, type SimulatorOptions } from './simulator';
 import { YahooProvider, type YahooOptions } from './yahoo';
+import { EastmoneyProvider, type EastmoneyOptions } from './eastmoney';
+import { MexcProvider, type MexcOptions } from './mexc';
+import { BitgetProvider, type BitgetOptions } from './bitget';
+import { BitstampProvider, type BitstampOptions } from './bitstamp';
+import { HyperliquidProvider, type HyperliquidOptions } from './hyperliquid';
+import { TqsdkProvider, type TqsdkOptions } from './tqsdk';
+import { OandaProvider, type OandaOptions } from './oanda';
+import { BiquoteProvider, type BiquoteOptions } from './biquote';
 
 export interface ProviderInfo {
   id: ProviderId;
@@ -13,6 +21,8 @@ export interface ProviderInfo {
   description: string;
   /** Que campos de credenciais a fonte aceita. */
   credentialFields: ('key' | 'secret' | 'passphrase')[];
+  /** Nomes próprios dos campos, quando não são "chave/segredo/frase" (por exemplo utilizador e palavra-passe). */
+  credentialLabels?: Partial<Record<'key' | 'secret' | 'passphrase', string>>;
   /** As credenciais são precisas para os dados de mercado? */
   needsKey: boolean;
 }
@@ -60,9 +70,74 @@ export const PROVIDERS: ProviderInfo[] = [
   {
     id: 'yahoo',
     name: 'Yahoo Finance',
-    description: 'Ações, índices, forex e futuros pelo Yahoo Finance (AAPL, SPY, ^GSPC, EURUSD=X, GC=F…), sem chave. Tempo real por consulta a cada 5 s; 1 min só nos últimos 30 dias.',
+    description:
+      'Ações e ETFs dos EUA (a lista toda da Nasdaq: NASDAQ:AAPL, AMEX:SPY), da Índia (NSE:RELIANCE), da Coreia (KRX:005930), do Japão (TSE:7203) e do Brasil, índices (SP:SPX, CBOE:VIX, TVC:NI225), 18 pares de forex (FX:EURUSD) e futuros da CME (CME_MINI:NQ1!, COMEX:GC1!) pelo Yahoo Finance, sem chave. Se o Yahoo falhar, o Sina e o Naver servem de reserva. Tempo real por consulta a cada 5 s; 1 min só nos últimos 30 dias.',
     credentialFields: [],
     needsKey: false,
+  },
+  {
+    id: 'eastmoney',
+    name: 'Eastmoney (China e Hong Kong)',
+    description:
+      'Ações A de Xangai e Shenzhen (SSE:600519, SZSE:000001), índices principais (SSE:000001, SZSE:399006, HKEX:HSI, HKEX:HSTECH), ETF e ações de Hong Kong (HKEX:00700) pelo Eastmoney, com o Tencent de reserva automática. Sem chave; preços ajustados; tempo real por consulta a cada 5 s.',
+    credentialFields: [],
+    needsKey: false,
+  },
+  {
+    id: 'mexc',
+    name: 'MEXC',
+    description: 'MEXC pelos dados públicos: todos os pares spot (MEXC:BTCUSDT) e todos os perpétuos USDT (MEXC:BTCUSDT.P), sem chave.',
+    credentialFields: [],
+    needsKey: false,
+  },
+  {
+    id: 'bitget',
+    name: 'Bitget',
+    description: 'Bitget pelos dados públicos: todos os pares spot (BITGET:BTCUSDT) e todos os perpétuos USDT (BITGET:BTCUSDT.P), sem chave.',
+    credentialFields: [],
+    needsKey: false,
+  },
+  {
+    id: 'bitstamp',
+    name: 'Bitstamp',
+    description:
+      'Bitstamp pelos dados públicos: todos os pares spot (BITSTAMP:BTCUSD) e perpétuos (BITSTAMP:BTCUSD.P), histórico desde 2011, sem chave. Sem fluxo de velas: as mais recentes atualizam a cada 2 s.',
+    credentialFields: [],
+    needsKey: false,
+  },
+  {
+    id: 'hyperliquid',
+    name: 'Hyperliquid',
+    description:
+      'Hyperliquid pelos dados públicos: todos os perpétuos (HYPERLIQUID:BTCUSDC.P), incluindo as ações, índices e matérias-primas dos mercados HIP-3, em tempo real, sem chave. Guarda só as últimas 5000 velas de cada intervalo.',
+    credentialFields: [],
+    needsKey: false,
+  },
+  {
+    id: 'biquote',
+    name: 'Biquote',
+    description:
+      'Forex, índices e matérias-primas (ouro, prata, petróleo) pelo Biquote, sem chave (BIQUOTE:EURUSD, BIQUOTE:XAUUSD, BIQUOTE:US500…). Tempo real; histórico curto (~5 h de 1 min, ~9 dias de 1 h, ~500 dias).',
+    credentialFields: [],
+    needsKey: false,
+  },
+  {
+    id: 'oanda',
+    name: 'OANDA',
+    description:
+      'Forex, metais e CFD da tua conta OANDA (OANDA:EURUSD, OANDA:XAUUSD, OANDA:SPX500USD…), em tempo real. Precisa do token da API; o ID da conta é opcional e o ambiente é practice ou live (vazio = descobre sozinho).',
+    credentialFields: ['key', 'secret', 'passphrase'],
+    credentialLabels: { key: 'Token da API', secret: 'ID da conta (opcional)', passphrase: 'Ambiente: practice ou live (opcional)' },
+    needsKey: true,
+  },
+  {
+    id: 'tqsdk',
+    name: 'Shinnytech (快期)',
+    description:
+      'Futuros da China (SHFE, DCE, CZCE, CFFEX, INE, GFEX: 77 produtos, contrato principal e meses, com sessão noturna) pelos dados da Shinnytech (TqSdk). Precisa de uma conta 快期 gratuita.',
+    credentialFields: ['key', 'secret'],
+    credentialLabels: { key: 'Utilizador', secret: 'Palavra-passe' },
+    needsKey: true,
   },
 ];
 
@@ -76,9 +151,20 @@ export interface ProvidersOptions {
   okx?: OkxOptions;
   coinbase?: CoinbaseOptions;
   yahoo?: YahooOptions;
+  eastmoney?: EastmoneyOptions;
+  mexc?: MexcOptions;
+  bitget?: BitgetOptions;
+  bitstamp?: BitstampOptions;
+  hyperliquid?: HyperliquidOptions;
+  biquote?: BiquoteOptions;
+  oanda?: OandaOptions;
+  tqsdk?: TqsdkOptions;
+  /** As credenciais guardadas de cada fonte (as fontes que precisam delas leem-nas quando ligam). */
+  credentials?: (id: ProviderId) => Credentials | null;
 }
 
 export function createProviders(options: ProvidersOptions = {}): Map<ProviderId, MarketProvider> {
+  const creds = (id: ProviderId) => () => options.credentials?.(id) ?? null;
   return new Map<ProviderId, MarketProvider>([
     ['simulator', new SimulatorProvider(options.simulator)],
     ['binance', new BinanceProvider(options.binance)],
@@ -86,6 +172,14 @@ export function createProviders(options: ProvidersOptions = {}): Map<ProviderId,
     ['okx', new OkxProvider({ sign: options.binance?.sign, ...options.okx })],
     ['coinbase', new CoinbaseProvider(options.coinbase)],
     ['yahoo', new YahooProvider(options.yahoo)],
+    ['eastmoney', new EastmoneyProvider(options.eastmoney)],
+    ['mexc', new MexcProvider(options.mexc)],
+    ['bitget', new BitgetProvider(options.bitget)],
+    ['bitstamp', new BitstampProvider(options.bitstamp)],
+    ['hyperliquid', new HyperliquidProvider(options.hyperliquid)],
+    ['biquote', new BiquoteProvider(options.biquote)],
+    ['oanda', new OandaProvider({ credentials: creds('oanda'), ...options.oanda })],
+    ['tqsdk', new TqsdkProvider({ credentials: creds('tqsdk'), ...options.tqsdk })],
   ]);
 }
 
@@ -144,6 +238,11 @@ export class Market {
 
   provider(id: ProviderId): MarketProvider | undefined {
     return this.providers.get(id);
+  }
+
+  /** As credenciais de uma fonte mudaram: as que estão ligadas voltam a entrar com as novas. */
+  credentialsChanged(id: ProviderId): void {
+    this.providers.get(id)?.credentialsChanged?.();
   }
 
   all(): MarketProvider[] {

@@ -26,6 +26,8 @@ export interface MarketProvider {
    * por exemplo BYBIT:ADAUSDT.) O `Market` usa-o para os símbolos que não conhece.
    */
   owns?(symbol: string): boolean;
+  /** As credenciais guardadas mudaram (as fontes com conta voltam a entrar). */
+  credentialsChanged?(): void;
   /** Liberta ligações e temporizadores. */
   close?(): void;
 }
