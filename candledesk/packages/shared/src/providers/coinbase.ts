@@ -1,6 +1,8 @@
 import { aggregate, bucketStart, sliceBefore } from '../time';
 import type { Bar, BarsBlock, BarsQuery, CheckResult, Credentials, MarketSymbol, Quote } from '../types';
 import { pairSymbol, sortPairs, SymbolCatalog, type CatalogOptions } from './catalog';
+import type { DepthBook } from './depth';
+import { coinbaseDepth } from './depth-feeds';
 import { decimalsOf, delay, PROBE_TIMEOUT_MS, stripPrefix, timedCheck, timeoutSignal, type MarketProvider } from './provider';
 import { firstMessage, reconnectingSocket } from './socket';
 
@@ -381,6 +383,11 @@ export class CoinbaseProvider implements MarketProvider {
         });
       },
     );
+  }
+
+  /** O livro de ordens (canal público level2_batch). */
+  subscribeDepth(symbol: string, levels: number, onBook: (book: DepthBook) => void): () => void {
+    return coinbaseDepth({ symbol, product: this.native(symbol), levels, onBook, WS: this.WS, fetch: this.fetchFn });
   }
 
   async probe(_credentials?: Credentials | null): Promise<CheckResult[]> {

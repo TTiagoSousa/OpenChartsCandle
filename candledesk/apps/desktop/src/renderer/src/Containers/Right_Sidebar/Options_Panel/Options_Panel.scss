@@ -1,0 +1,133 @@
+.options-panel {
+  .opt-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--line);
+    .opt-expiry {
+      flex: 1 1 140px;
+      min-width: 0;
+    }
+    .opt-range {
+      flex: 0 0 auto;
+      width: auto;
+    }
+  }
+
+  .opt-body {
+    flex: 1;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .opt-stats {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 4px 10px;
+    margin: 0;
+    padding: 10px;
+    font-size: 12px;
+    dt {
+      color: var(--faint);
+    }
+    dd {
+      margin: 0;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      &.pain {
+        color: var(--warn);
+        font-weight: 600;
+      }
+    }
+  }
+
+  .opt-section {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px 4px;
+    border-top: 1px solid var(--line);
+    color: var(--faint);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .opt-legend {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 400;
+    i {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      margin-left: 6px;
+      border-radius: 2px;
+      &.call {
+        background: var(--ok);
+      }
+      &.put {
+        background: var(--bad);
+      }
+    }
+  }
+
+  .opt-chart {
+    display: block;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .opt-call {
+    fill: var(--ok);
+    opacity: 0.8;
+  }
+
+  .opt-put {
+    fill: var(--bad);
+    opacity: 0.8;
+  }
+
+  .opt-pain-row {
+    fill: var(--warn-soft);
+  }
+
+  .opt-strike {
+    fill: var(--soft);
+    font-size: 10px;
+    &.pain {
+      fill: var(--warn);
+      font-weight: 600;
+    }
+  }
+
+  .opt-spot {
+    stroke: var(--accent);
+    stroke-width: 1;
+    stroke-dasharray: 4 3;
+  }
+
+  .opt-grid {
+    stroke: var(--line);
+    stroke-width: 1;
+  }
+
+  .opt-axis {
+    fill: var(--faint);
+    font-size: 10px;
+  }
+
+  .opt-smile {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 1.5;
+  }
+
+  .opt-dot {
+    fill: var(--accent);
+  }
+}

@@ -5,6 +5,7 @@ import { CoinbaseProvider, type CoinbaseOptions } from './coinbase';
 import { OkxProvider, type OkxOptions } from './okx';
 import type { ListCache, MarketProvider } from './provider';
 import { isPerpetual, type DerivativesSource } from './derivatives';
+import { DEPTH_MAX_LEVELS, type DepthEvent } from './depth';
 import { SimulatorProvider, type SimulatorOptions } from './simulator';
 import { YahooProvider, type YahooOptions } from './yahoo';
 import { EastmoneyProvider, type EastmoneyOptions } from './eastmoney';
@@ -320,6 +321,36 @@ export class Market {
     if (!isPerpetual(symbol)) return null;
     const provider = await this.providerFor(symbol);
     return provider.derivatives ? { provider: provider.id, source: provider.derivatives } : null;
+  }
+
+  /** A fonte do livro de ordens de um símbolo, ou null se a bolsa dele não tem livro. */
+  async depthProviderFor(symbol: string): Promise<MarketProvider | null> {
+    const provider = await this.providerFor(symbol);
+    return provider.subscribeDepth ? provider : null;
+  }
+
+  /**
+   * O livro de ordens de um símbolo (os `levels` melhores de cada lado, até 4 vezes por segundo).
+   * Um símbolo desconhecido ou sem livro chega como evento de erro, para a app o dizer.
+   */
+  subscribeDepth(symbol: string, levels: number, emit: (event: DepthEvent) => void): () => void {
+    const n = Math.min(DEPTH_MAX_LEVELS, Math.max(1, Math.floor(levels) || 50));
+    let stop: (() => void) | null = null;
+    let closed = false;
+    this.depthProviderFor(symbol).then(
+      (provider) => {
+        if (closed) return;
+        if (!provider?.subscribeDepth) return emit({ type: 'error', message: `Sem livro de ordens para ${symbol}` });
+        stop = provider.subscribeDepth(symbol, n, (depth) => emit({ type: 'depth', depth }));
+      },
+      (error: unknown) => {
+        if (!closed) emit({ type: 'error', message: error instanceof Error ? error.message : String(error) });
+      },
+    );
+    return () => {
+      closed = true;
+      stop?.();
+    };
   }
 
   provider(id: ProviderId): MarketProvider | undefined {

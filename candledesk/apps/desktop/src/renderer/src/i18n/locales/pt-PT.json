@@ -181,7 +181,9 @@
       "alerts": "Alertas (Alt+A)",
       "notes": "Notas (Alt+N)",
       "screener": "Screener (Alt+S)",
-      "derivatives": "Derivados"
+      "derivatives": "Derivados",
+      "orderBook": "Livro de ordens",
+      "options": "Opções (Deribit)"
     },
     "flags": {
       "red": "Vermelho",
@@ -259,6 +261,40 @@
       "add": "Guardar nota",
       "empty": "Sem notas.",
       "confirmDelete": "Apagar esta nota?"
+    },
+    "orderBook": {
+      "title": "Livro de ordens · {{symbol}}",
+      "grouping": "Agrupamento de preços",
+      "price": "Preço",
+      "size": "Quantidade",
+      "total": "Total",
+      "spread": "Spread",
+      "spreadHint": "O preço médio e a diferença entre a melhor compra e a melhor venda",
+      "connecting": "A ligar à bolsa…",
+      "noSymbol": "Abre um gráfico para ver o livro de ordens.",
+      "unsupported": "O livro de ordens só existe para os pares de cripto da Binance, Bybit, OKX e Coinbase."
+    },
+    "options": {
+      "title": "Opções · Deribit",
+      "refresh": "Atualizar",
+      "expiry": "Vencimento",
+      "range": "Strikes mostrados à volta do preço",
+      "allStrikes": "Todos",
+      "days_one": "{{count}} dia",
+      "days_other": "{{count}} dias",
+      "loading": "A carregar as opções da Deribit…",
+      "error": "Não foi possível carregar as opções: {{message}}",
+      "empty": "Sem interesse aberto neste vencimento.",
+      "underlying": "Preço do futuro",
+      "maxPain": "Dor máxima",
+      "pcr": "Rácio put/call (OI)",
+      "totalOi": "Interesse aberto calls / puts",
+      "oiChart": "INTERESSE ABERTO POR STRIKE",
+      "calls": "Calls",
+      "puts": "Puts",
+      "smile": "SORRISO DA VOLATILIDADE IMPLÍCITA",
+      "noSmile": "Strikes insuficientes para desenhar o sorriso.",
+      "source": "Dados públicos da Deribit · atualizado às {{time}} · atualiza a cada minuto"
     },
     "screener": {
       "title": "Screener técnico",

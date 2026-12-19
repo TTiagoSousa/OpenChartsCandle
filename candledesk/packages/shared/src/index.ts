@@ -23,3 +23,6 @@ export * from './providers/registry';
 export * from './providers/settings';
 export * from './alerts';
 export * from './providers/derivatives';
+export * from './providers/depth';
+export { binanceDepth, bybitDepth, coinbaseDepth, okxDepth, type DepthFeedOptions } from './providers/depth-feeds';
+export * from './providers/deribit';

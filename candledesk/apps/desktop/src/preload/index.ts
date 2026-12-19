@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { DerivativesEvent, ProviderId, StreamEvent } from '@candledesk/shared';
+import type { DepthEvent, DerivativesEvent, ProviderId, StreamEvent } from '@candledesk/shared';
 import { IPC, type ConnectionInfo, type DesktopApi, type UpdateState } from './api';
 import type { AlertFired } from './models';
 
@@ -80,6 +80,17 @@ const api: DesktopApi = {
       ipcRenderer.on(IPC.updateChanged, listener);
       return () => ipcRenderer.removeListener(IPC.updateChanged, listener);
     },
+  },
+  depth: {
+    subscribe: (subId, symbol, levels) => ipcRenderer.invoke(IPC.depthSubscribe, subId, symbol, levels),
+    onEvent: (handler) => {
+      const listener = (_e: unknown, subId: string, event: DepthEvent) => handler(subId, event);
+      ipcRenderer.on(IPC.depthEvent, listener);
+      return () => ipcRenderer.removeListener(IPC.depthEvent, listener);
+    },
+  },
+  options: {
+    chain: (currency) => ipcRenderer.invoke(IPC.options, currency),
   },
   setTitleBar: (color, symbolColor) => ipcRenderer.send(IPC.titleBar, { color, symbolColor }),
   health: () => ipcRenderer.invoke(IPC.health),

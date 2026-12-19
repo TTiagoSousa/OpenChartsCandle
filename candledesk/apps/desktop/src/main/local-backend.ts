@@ -4,12 +4,15 @@ import { app } from 'electron';
 import {
   createProviders,
   DerivativesHub,
+  DeribitOptions,
   Market,
   PROVIDERS,
   type BarsQuery,
   type CheckResult,
   type DerivativesEvent,
   type OpenInterestPeriod,
+  type DepthEvent,
+  type OptionsCurrency,
   type ProviderId,
   type StreamEvent,
 } from '@candledesk/shared';
@@ -35,6 +38,7 @@ export class LocalBackend implements Backend {
   );
   private store = new FileStore(storeFile('store.json'));
   private derivs = new DerivativesHub(this.market);
+  private deribit = new DeribitOptions();
 
   /** As credenciais de uma fonte mudaram (OANDA, Shinnytech): volta a entrar com as novas. */
   credentialsChanged(id: ProviderId) {
@@ -114,6 +118,14 @@ export class LocalBackend implements Backend {
 
   subscribeLiquidations(symbol: string, emit: (event: DerivativesEvent) => void): () => void {
     return this.derivs.subscribeLiquidations(symbol, (liquidation) => emit({ type: 'liquidation', liquidation }));
+  }
+
+  subscribeDepth(symbol: string, levels: number, emit: (event: DepthEvent) => void): () => void {
+    return this.market.subscribeDepth(symbol, levels, emit);
+  }
+
+  options(currency: OptionsCurrency) {
+    return this.deribit.chain(currency);
   }
 
   async storeAll() {

@@ -7,13 +7,16 @@ import {
   checkProviderSettings,
   isProviderId,
   OPEN_INTEREST_PERIODS,
+  OPTIONS_CURRENCIES,
   providerInfo,
   providerSettings,
   PROVIDERS,
   type BarsQuery,
   type Credentials,
+  type DepthEvent,
   type DerivativesEvent,
   type OpenInterestPeriod,
+  type OptionsCurrency,
   type ProviderId,
   type StreamEvent,
 } from '@candledesk/shared';
@@ -86,10 +89,10 @@ function unsubscribeAll(): void {
   subscriptions.clear();
 }
 
-function subscribe<E = StreamEvent>(sender: WebContents, subId: string, open: (emit: (e: E) => void) => () => void): void {
+function subscribe<E = StreamEvent>(sender: WebContents, subId: string, open: (emit: (e: E) => void) => () => void, channel: string = IPC.event): void {
   subscriptions.get(subId)?.();
   const unsub = open((event) => {
-    if (!sender.isDestroyed()) sender.send(IPC.event, subId, event);
+    if (!sender.isDestroyed()) sender.send(channel, subId, event);
   });
   subscriptions.set(subId, unsub);
 }
@@ -129,6 +132,13 @@ function registerIpc(): void {
   ipcMain.handle(IPC.liquidations, (e, subId: string, symbol: string) =>
     subscribe<DerivativesEvent>(e.sender, str(subId, 80), (emit) => backend.subscribeLiquidations(str(symbol, 40), emit)),
   );
+  ipcMain.handle(IPC.depthSubscribe, (e, subId: string, symbol: string, levels: number) =>
+    subscribe<DepthEvent>(e.sender, str(subId, 80), (emit) => backend.subscribeDepth(str(symbol, 40), Math.min(500, Math.max(1, Number(levels) || 100)), emit), IPC.depthEvent),
+  );
+  ipcMain.handle(IPC.options, (_e, currency: unknown) => {
+    if (!OPTIONS_CURRENCIES.includes(currency as OptionsCurrency)) throw new Error('Moeda sem opções');
+    return backend.options(currency as OptionsCurrency);
+  });
   ipcMain.handle(IPC.unsubscribe, (_e, subId: string) => {
     subscriptions.get(subId)?.();
     subscriptions.delete(subId);

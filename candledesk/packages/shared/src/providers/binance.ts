@@ -1,6 +1,8 @@
 import { BinanceDerivatives, type DerivativesSource } from './derivatives';
 import type { Bar, BarsBlock, BarsQuery, CheckResult, Credentials, MarketSymbol, Quote } from '../types';
 import { pairSymbol, sortPairs, SymbolCatalog, type CatalogOptions } from './catalog';
+import type { DepthBook } from './depth';
+import { binanceDepth } from './depth-feeds';
 import { decimalsOf, PROBE_TIMEOUT_MS, timedCheck, timeoutSignal, type MarketProvider, type Signer } from './provider';
 
 /**
@@ -286,6 +288,11 @@ export class BinanceProvider implements MarketProvider {
       }
     }
     return () => offs.forEach((off) => off());
+  }
+
+  /** O livro de ordens do spot ou dos perpétuos (fotografia por REST + diferenças do stream). */
+  subscribeDepth(symbol: string, levels: number, onBook: (book: DepthBook) => void): () => void {
+    return binanceDepth({ symbol, native: native(symbol), futures: isPerp(symbol), levels, onBook, WS: this.WS, fetch: this.fetchFn });
   }
 
   async probe(credentials?: Credentials | null): Promise<CheckResult[]> {

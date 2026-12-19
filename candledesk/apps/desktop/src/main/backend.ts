@@ -2,12 +2,15 @@ import type {
   BarsBlock,
   BarsQuery,
   CheckResult,
+  DepthEvent,
   DerivativesEvent,
   DerivativesSnapshot,
   FundingPoint,
   MarketSymbol,
   OpenInterestPeriod,
   OpenInterestPoint,
+  OptionsChain,
+  OptionsCurrency,
   StreamEvent,
 } from '@candledesk/shared';
 import type { StoreChanges } from '../preload/api';
@@ -28,6 +31,10 @@ export interface Backend {
   fundingHistory(symbol: string, limit: number): Promise<FundingPoint[]>;
   openInterestHistory(symbol: string, period: OpenInterestPeriod, limit: number): Promise<OpenInterestPoint[]>;
   subscribeLiquidations(symbol: string, emit: (event: DerivativesEvent) => void): () => void;
+  /** O livro de ordens (L2) de um símbolo: os `levels` melhores de cada lado, até 4 vezes por segundo. */
+  subscribeDepth(symbol: string, levels: number, emit: (event: DepthEvent) => void): () => void;
+  /** As opções de BTC ou ETH da Deribit, por vencimento. */
+  options(currency: OptionsCurrency): Promise<OptionsChain>;
   storeAll(): Promise<Record<string, unknown>>;
   storeApply(changes: StoreChanges): void;
   health(): Promise<CheckResult[]>;

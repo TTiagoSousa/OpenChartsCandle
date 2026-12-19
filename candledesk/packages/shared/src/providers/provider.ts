@@ -1,5 +1,6 @@
 import type { Bar, BarsBlock, BarsQuery, CheckResult, Credentials, MarketSymbol, ProviderId, Quote } from '../types';
 import type { DerivativesSource } from './derivatives';
+import type { DepthBook } from './depth';
 
 /**
  * Uma fonte de mercado. O servidor e a app (no modo local) usam as mesmas: o servidor serve-as
@@ -20,6 +21,11 @@ export interface MarketProvider {
    */
   subscribeBars(symbol: string, tf: number, onBar: (bar: Bar) => void, onResync?: () => void): () => void;
   subscribeQuotes(symbols: string[], onQuote: (quote: Quote) => void): () => void;
+  /**
+   * O livro de ordens (L2) em tempo real: os `levels` melhores níveis de cada lado, no máximo 4
+   * vezes por segundo. Só as bolsas que o têm (Binance, Bybit, OKX, Coinbase).
+   */
+  subscribeDepth?(symbol: string, levels: number, onBook: (book: DepthBook) => void): () => void;
   /** As verificações desta fonte para a página de estado (pedidos pequenos, com tempo limite). */
   probe(credentials?: Credentials | null): Promise<CheckResult[]>;
   /**

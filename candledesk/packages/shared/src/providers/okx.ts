@@ -15,6 +15,8 @@ import {
 } from './provider';
 import { firstMessage, reconnectingSocket } from './socket';
 import { pairSymbol, sortPairs, SymbolCatalog, type CatalogOptions } from './catalog';
+import type { DepthBook } from './depth';
+import { okxDepth } from './depth-feeds';
 
 /**
  * A OKX pelos dados públicos da API v5 (sem chave): todos os pares spot (OKX:BTC-USDT) e os
@@ -317,6 +319,11 @@ export class OkxProvider implements MarketProvider {
         }
       },
     );
+  }
+
+  /** O livro de ordens (canal books, 400 níveis); nos perpétuos em moeda base, não em contratos. */
+  subscribeDepth(symbol: string, levels: number, onBook: (book: DepthBook) => void): () => void {
+    return okxDepth({ symbol, instId: this.native(symbol), levels, onBook, WS: this.WS, fetch: this.fetchFn });
   }
 
   async probe(credentials?: Credentials | null): Promise<CheckResult[]> {

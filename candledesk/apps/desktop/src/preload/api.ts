@@ -5,7 +5,10 @@ import type {
   CheckResult,
   Credentials,
   CredentialInfo,
+  DepthEvent,
   MarketSymbol,
+  OptionsChain,
+  OptionsCurrency,
   ProviderId,
   ProviderInfo,
   ProviderSettingValues,
@@ -48,6 +51,9 @@ export const IPC = {
   fundingHistory: 'derivs:funding-history',
   openInterestHistory: 'derivs:oi-history',
   liquidations: 'derivs:liquidations',
+  depthSubscribe: 'depth:subscribe',
+  depthEvent: 'depth:event',
+  options: 'options:chain',
 } as const;
 
 export type ConnectionMode = 'local' | 'server';
@@ -139,6 +145,15 @@ export interface DesktopApi {
     /** Reinicia e instala a versão descarregada. */
     install(): Promise<void>;
     onChanged(handler: (state: UpdateState) => void): () => void;
+  };
+  /** O livro de ordens em tempo real (cancela-se com `market.unsubscribe`). */
+  depth: {
+    subscribe(subId: string, symbol: string, levels: number): Promise<void>;
+    onEvent(handler: (subId: string, event: DepthEvent) => void): () => void;
+  };
+  /** As opções da Deribit (BTC, ETH). */
+  options: {
+    chain(currency: OptionsCurrency): Promise<OptionsChain>;
   };
   /** As cores da barra de título (botões do Windows) quando o tema muda. */
   setTitleBar(color: string, symbolColor: string): void;

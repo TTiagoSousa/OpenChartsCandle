@@ -181,7 +181,9 @@
       "alerts": "Alerts (Alt+A)",
       "notes": "Notes (Alt+N)",
       "screener": "Screener (Alt+S)",
-      "derivatives": "Derivatives"
+      "derivatives": "Derivatives",
+      "orderBook": "Order book",
+      "options": "Options (Deribit)"
     },
     "flags": {
       "red": "Red",
@@ -259,6 +261,40 @@
       "add": "Save note",
       "empty": "No notes.",
       "confirmDelete": "Delete this note?"
+    },
+    "orderBook": {
+      "title": "Order book · {{symbol}}",
+      "grouping": "Price grouping",
+      "price": "Price",
+      "size": "Size",
+      "total": "Total",
+      "spread": "Spread",
+      "spreadHint": "Mid price and the gap between the best bid and the best ask",
+      "connecting": "Connecting to the exchange…",
+      "noSymbol": "Open a chart to see its order book.",
+      "unsupported": "The order book is only available for Binance, Bybit, OKX and Coinbase crypto pairs."
+    },
+    "options": {
+      "title": "Options · Deribit",
+      "refresh": "Refresh",
+      "expiry": "Expiry",
+      "range": "Strikes shown around the price",
+      "allStrikes": "All",
+      "days_one": "{{count}} day",
+      "days_other": "{{count}} days",
+      "loading": "Loading the Deribit options…",
+      "error": "Could not load the options: {{message}}",
+      "empty": "No open interest in this expiry.",
+      "underlying": "Future price",
+      "maxPain": "Max pain",
+      "pcr": "Put/call ratio (OI)",
+      "totalOi": "Open interest calls / puts",
+      "oiChart": "OPEN INTEREST BY STRIKE",
+      "calls": "Calls",
+      "puts": "Puts",
+      "smile": "IMPLIED VOLATILITY SMILE",
+      "noSmile": "Not enough strikes to draw the smile.",
+      "source": "Deribit public data · updated at {{time}} · refreshes every minute"
     },
     "screener": {
       "title": "Technical screener",

@@ -1,0 +1,100 @@
+.order-book-panel {
+  .ob-header,
+  .ob-row {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 6px;
+    align-items: center;
+    padding: 0 10px;
+  }
+
+  .ob-header {
+    height: 26px;
+    border-bottom: 1px solid var(--line);
+    color: var(--faint);
+    font-size: 11px;
+    span:not(:first-child) {
+      text-align: right;
+    }
+  }
+
+  .ob-ladder {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .ob-side {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    // As vendas de baixo para cima: a melhor fica junto ao meio.
+    &.asks {
+      flex-direction: column-reverse;
+    }
+    &.bids {
+      flex-direction: column;
+    }
+  }
+
+  .ob-row {
+    position: relative;
+    flex: none;
+    height: 20px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    > span {
+      position: relative;
+      white-space: nowrap;
+      overflow: hidden;
+    }
+    .ob-num {
+      text-align: right;
+    }
+    &.ask .ob-price {
+      color: var(--bad);
+    }
+    &.bid .ob-price {
+      color: var(--ok);
+    }
+    &:hover {
+      background: var(--panel-2);
+    }
+  }
+
+  // A barra da quantidade, da direita para a esquerda, por trás dos números.
+  .ob-row > .ob-bar {
+    position: absolute;
+    top: 1px;
+    bottom: 1px;
+    right: 0;
+    padding: 0;
+    pointer-events: none;
+  }
+  .ob-row.ask > .ob-bar {
+    background: var(--bad-soft);
+  }
+  .ob-row.bid > .ob-bar {
+    background: var(--ok-soft);
+  }
+
+  .ob-spread {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    flex: none;
+    padding: 6px 10px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    font-variant-numeric: tabular-nums;
+    strong {
+      font-size: 15px;
+    }
+    span {
+      font-size: 11px;
+    }
+  }
+}

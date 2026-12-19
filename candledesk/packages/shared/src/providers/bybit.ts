@@ -15,6 +15,8 @@ import {
 } from './provider';
 import { firstMessage, reconnectingSocket } from './socket';
 import { pairSymbol, sortPairs, SymbolCatalog, type CatalogOptions } from './catalog';
+import type { DepthBook } from './depth';
+import { bybitDepth } from './depth-feeds';
 
 /**
  * A Bybit pelos dados públicos da API v5 (sem chave): todos os pares spot (BYBIT:BTCUSDT) e os
@@ -333,6 +335,11 @@ export class BybitProvider implements MarketProvider {
       );
     }
     return () => offs.forEach((off) => off());
+  }
+
+  /** O livro de ordens (orderbook.200) do spot ou dos perpétuos lineares. */
+  subscribeDepth(symbol: string, levels: number, onBook: (book: DepthBook) => void): () => void {
+    return bybitDepth({ symbol, native: this.native(symbol), category: this.category(symbol), levels, onBook, WS: this.WS, fetch: this.fetchFn });
   }
 
   async probe(credentials?: Credentials | null): Promise<CheckResult[]> {

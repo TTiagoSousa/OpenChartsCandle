@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { AlarmClock, Gauge, List, NotebookPen, ScanSearch } from 'lucide-react';
+import { AlarmClock, Gauge, Layers, List, NotebookPen, ScanSearch, Sigma } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { SidebarState } from '../../../../preload/models';
 import { useTools } from '../../Contexts/Tools_Context';
@@ -8,6 +8,8 @@ import Alerts_Panel, { type AlertRequest } from './Alerts_Panel';
 import Notes_Panel from './Notes_Panel';
 import Screener_Panel from './Screener_Panel';
 import Derivatives_Panel from './Derivatives_Panel/Derivatives_Panel';
+import Order_Book_Panel from './Order_Book_Panel/Order_Book_Panel';
+import Options_Panel from './Options_Panel/Options_Panel';
 import './Right_Sidebar.scss';
 
 const PANELS: { id: SidebarState['panel']; icon: typeof List; key: string }[] = [
@@ -16,6 +18,8 @@ const PANELS: { id: SidebarState['panel']; icon: typeof List; key: string }[] = 
   { id: 'notes', icon: NotebookPen, key: 'tools.panels.notes' },
   { id: 'screener', icon: ScanSearch, key: 'tools.panels.screener' },
   { id: 'derivatives', icon: Gauge, key: 'tools.panels.derivatives' },
+  { id: 'orderBook', icon: Layers, key: 'tools.panels.orderBook' },
+  { id: 'options', icon: Sigma, key: 'tools.panels.options' },
 ];
 
 const Right_Sidebar = ({ alertRequest, onAddSymbol }: { alertRequest: AlertRequest | null; onAddSymbol: () => void }) => {
@@ -45,6 +49,8 @@ const Right_Sidebar = ({ alertRequest, onAddSymbol }: { alertRequest: AlertReque
           {sidebar.panel === 'notes' && <Notes_Panel />}
           {sidebar.panel === 'screener' && <Screener_Panel />}
           {sidebar.panel === 'derivatives' && <Derivatives_Panel />}
+          {sidebar.panel === 'orderBook' && <Order_Book_Panel />}
+          {sidebar.panel === 'options' && <Options_Panel />}
         </div>
       )}
       <nav className="sidebar-rail" aria-label={t('tools.panels.title')}>

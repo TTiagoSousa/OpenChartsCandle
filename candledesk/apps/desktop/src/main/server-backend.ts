@@ -2,12 +2,15 @@ import type {
   BarsBlock,
   BarsQuery,
   CheckResult,
+  DepthEvent,
   DerivativesEvent,
   DerivativesSnapshot,
   FundingPoint,
   MarketSymbol,
   OpenInterestPeriod,
   OpenInterestPoint,
+  OptionsChain,
+  OptionsCurrency,
   StreamEvent,
 } from '@candledesk/shared';
 import type { StoreChanges } from '../preload/api';
@@ -94,8 +97,9 @@ function openStream<E extends { type: string } = StreamEvent>(
   token: () => string | null,
   emit: (event: E) => void,
   onStatus: (s: ServerStatus) => void,
-  /** Os tipos de evento que passam (os outros, como ping e error, ficam). */
-  accept: readonly string[] = ['bar', 'quote', 'resync'],
+  /** Que eventos passam (por omissão os das velas e cotações) e se avisa com `resync` ao voltar a ligar. */
+  accept: (event: { type: string }) => boolean = (e) => e.type === 'bar' || e.type === 'quote' || e.type === 'resync',
+  resync = true,
 ): () => void {
   let closed = false;
   let controller: AbortController | null = null;
@@ -111,7 +115,7 @@ function openStream<E extends { type: string } = StreamEvent>(
       const res = await fetch(url, { headers: { accept: 'text/event-stream', authorization: `Bearer ${t}` }, signal: controller.signal });
       if (res.status === 401) return onStatus('expired');
       if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
-      if (attempt > 0 && accept.includes('resync')) emit({ type: 'resync' } as E);
+      if (attempt > 0 && resync) emit({ type: 'resync' } as unknown as E);
       attempt = 0;
       onStatus('online');
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -131,8 +135,8 @@ function openStream<E extends { type: string } = StreamEvent>(
             .join('\n');
           if (!data) continue;
           try {
-            const event = JSON.parse(data) as E | { type: 'ping' | 'error' };
-            if (accept.includes(event.type)) emit(event as E);
+            const event = JSON.parse(data) as { type: string };
+            if (accept(event)) emit(event as E);
           } catch {
             /* bloco estragado */
           }
@@ -239,7 +243,23 @@ export class ServerBackend implements Backend {
 
   subscribeLiquidations(symbol: string, emit: (event: DerivativesEvent) => void): () => void {
     const params = new URLSearchParams({ symbol });
-    return openStream<DerivativesEvent>(`${this.apiBase}/market/derivatives/liquidations?${params}`, this.token, emit, (s) => this.setStatus(s), ['liquidation']);
+    return openStream<DerivativesEvent>(`${this.apiBase}/market/derivatives/liquidations?${params}`, this.token, emit, (s) => this.setStatus(s), (e) => e.type === 'liquidation', false);
+  }
+
+  subscribeDepth(symbol: string, levels: number, emit: (event: DepthEvent) => void): () => void {
+    const params = new URLSearchParams({ symbol, levels: String(levels) });
+    return openStream<DepthEvent>(
+      `${this.apiBase}/market/depth?${params}`,
+      this.token,
+      emit,
+      (s) => this.setStatus(s),
+      (e) => e.type === 'depth' || e.type === 'error',
+      false,
+    );
+  }
+
+  options(currency: OptionsCurrency) {
+    return this.request<OptionsChain>(`/market/options?currency=${encodeURIComponent(currency)}`);
   }
 
   /** Do servidor, com o que ainda está na fila por cima; sem rede, a última cópia. */
