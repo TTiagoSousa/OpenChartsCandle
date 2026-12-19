@@ -3,7 +3,9 @@
 As versões do CandleDesk (tags `candledesk-vX.Y.Z`). A secção de cada versão é usada como
 notas do release no GitHub e aparece na página Versões do admin.
 
-## 0.4.0
+## 0.4.1
+
+A 0.4.0 não chegou a ser publicada (falhou nos testes da CI); estas são as novidades das duas.
 
 ### Mercados (as mesmas fontes do OpenBar)
 - **Ações e ETFs dos EUA**: a lista toda da Nasdaq, NYSE, Arca e Cboe (~12 000), com logótipos.
