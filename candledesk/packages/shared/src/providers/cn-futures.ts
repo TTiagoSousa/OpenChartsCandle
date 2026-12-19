@@ -136,6 +136,93 @@ export const CN_FUTURES: readonly CnFuture[] = [
   f('GFEX', 'pd', '钯', 'ba', 0.05, 0),
 ];
 
+/** Os nomes em inglês (como os das outras bolsas), com o chinês ao lado: "Gold 黄金". */
+const CN_FUTURE_EN: Record<string, string> = {
+  'SHFE:au': 'Gold',
+  'SHFE:ag': 'Silver',
+  'SHFE:cu': 'Copper',
+  'SHFE:al': 'Aluminium',
+  'SHFE:zn': 'Zinc',
+  'SHFE:pb': 'Lead',
+  'SHFE:ni': 'Nickel',
+  'SHFE:sn': 'Tin',
+  'SHFE:ss': 'Stainless Steel',
+  'SHFE:ao': 'Alumina',
+  'SHFE:ad': 'Cast Aluminium Alloy',
+  'SHFE:rb': 'Steel Rebar',
+  'SHFE:hc': 'Hot-Rolled Coil',
+  'SHFE:bu': 'Bitumen',
+  'SHFE:ru': 'Natural Rubber',
+  'SHFE:br': 'Butadiene Rubber',
+  'SHFE:fu': 'Fuel Oil',
+  'SHFE:sp': 'Bleached Softwood Pulp',
+  'SHFE:op': 'Offset Printing Paper',
+  'INE:sc': 'Crude Oil',
+  'INE:bc': 'International Copper',
+  'INE:nr': 'TSR 20 Rubber',
+  'INE:lu': 'Low-Sulphur Fuel Oil',
+  'INE:ec': 'Container Freight Index (Europe)',
+  'DCE:i': 'Iron Ore',
+  'DCE:j': 'Coke',
+  'DCE:jm': 'Coking Coal',
+  'DCE:a': 'Soybean No. 1',
+  'DCE:b': 'Soybean No. 2',
+  'DCE:m': 'Soybean Meal',
+  'DCE:y': 'Soybean Oil',
+  'DCE:p': 'Palm Oil',
+  'DCE:c': 'Corn',
+  'DCE:cs': 'Corn Starch',
+  'DCE:rr': 'Japonica Rice',
+  'DCE:l': 'Polyethylene (LLDPE)',
+  'DCE:v': 'PVC',
+  'DCE:pp': 'Polypropylene',
+  'DCE:eg': 'Ethylene Glycol',
+  'DCE:eb': 'Styrene',
+  'DCE:pg': 'LPG',
+  'DCE:bz': 'Pure Benzene',
+  'DCE:jd': 'Eggs',
+  'DCE:lh': 'Live Hogs',
+  'DCE:lg': 'Logs',
+  'CZCE:SR': 'White Sugar',
+  'CZCE:CF': 'Cotton',
+  'CZCE:TA': 'PTA',
+  'CZCE:MA': 'Methanol',
+  'CZCE:RM': 'Rapeseed Meal',
+  'CZCE:OI': 'Rapeseed Oil',
+  'CZCE:FG': 'Glass',
+  'CZCE:SA': 'Soda Ash',
+  'CZCE:SH': 'Caustic Soda',
+  'CZCE:PX': 'Paraxylene',
+  'CZCE:PF': 'Polyester Staple Fibre',
+  'CZCE:PR': 'PET Bottle Chips',
+  'CZCE:PL': 'Propylene',
+  'CZCE:UR': 'Urea',
+  'CZCE:SF': 'Ferrosilicon',
+  'CZCE:SM': 'Silicomanganese',
+  'CZCE:AP': 'Apples',
+  'CZCE:CJ': 'Red Dates',
+  'CZCE:PK': 'Peanuts',
+  'CFFEX:IF': 'CSI 300 Index',
+  'CFFEX:IH': 'SSE 50 Index',
+  'CFFEX:IC': 'CSI 500 Index',
+  'CFFEX:IM': 'CSI 1000 Index',
+  'CFFEX:TS': '2-Year Treasury Bond',
+  'CFFEX:TF': '5-Year Treasury Bond',
+  'CFFEX:T': '10-Year Treasury Bond',
+  'CFFEX:TL': '30-Year Treasury Bond',
+  'GFEX:si': 'Industrial Silicon',
+  'GFEX:ps': 'Polysilicon',
+  'GFEX:lc': 'Lithium Carbonate',
+  'GFEX:pt': 'Platinum',
+  'GFEX:pd': 'Palladium',
+};
+
+/** O nome de um produto: em inglês com o chinês ao lado. */
+export const cnFutureName = (p: CnFuture): string => {
+  const en = CN_FUTURE_EN[`${p.exchange}:${p.code}`];
+  return en ? `${en} ${p.zh}` : p.zh;
+};
+
 const byId = new Map(CN_FUTURES.map((p) => [`${p.exchange}:${p.code}`, p]));
 
 /** Um produto ou um dos seus meses, como o TqSdk o conhece. */
@@ -282,11 +369,11 @@ const symbolOf = (id: string, product: CnFuture, name: string): MarketSymbol => 
 });
 
 /** A lista de produtos (o contrato principal de cada um), sem rede. */
-export const CN_FUTURE_SYMBOLS: MarketSymbol[] = CN_FUTURES.map((p) => symbolOf(`${p.exchange}:${p.code}`, p, p.zh));
+export const CN_FUTURE_SYMBOLS: MarketSymbol[] = CN_FUTURES.map((p) => symbolOf(`${p.exchange}:${p.code}`, p, cnFutureName(p)));
 
-/** O símbolo de um produto ou de um mês (o nome do mês leva o mês: 黄金 2606). */
+/** O símbolo de um produto ou de um mês (o nome do mês leva o mês: Gold 黄金 2606). */
 export function cnFutureSymbol(id: string): MarketSymbol | null {
   const c = cnFutureOf(id);
   if (!c) return null;
-  return symbolOf(id, c.product, c.month ? `${c.product.zh} ${c.month}` : c.product.zh);
+  return symbolOf(id, c.product, c.month ? `${cnFutureName(c.product)} ${c.month}` : cnFutureName(c.product));
 }

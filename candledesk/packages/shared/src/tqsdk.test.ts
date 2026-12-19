@@ -25,7 +25,7 @@ describe('futuros da China: lista e ids', () => {
     expect(new Set(CN_FUTURE_SYMBOLS.map((s) => s.symbol)).size).toBe(77);
     expect(CN_FUTURE_SYMBOLS.find((s) => s.symbol === 'SHFE:au')).toEqual({
       symbol: 'SHFE:au',
-      name: '黄金',
+      name: 'Gold 黄金',
       exchange: 'SHFE',
       type: 'futures',
       precision: 2,
@@ -51,7 +51,7 @@ describe('futuros da China: lista e ids', () => {
     };
     for (const [id, tq] of Object.entries(want)) expect(tqSymbol(id), id).toBe(tq);
     for (const id of ['SHFE:xx', 'SHFE:au26', 'SHFE:au2606x', 'SHFE:AU', 'CME:NQ', 'SSE:600000', 'BTCUSDT']) expect(tqSymbol(id), id).toBeNull();
-    expect(cnFutureSymbol('SHFE:au2606')).toMatchObject({ symbol: 'SHFE:au2606', name: '黄金 2606', precision: 2 });
+    expect(cnFutureSymbol('SHFE:au2606')).toMatchObject({ symbol: 'SHFE:au2606', name: 'Gold 黄金 2606', precision: 2 });
   });
 
   it('a pesquisa encontra meses em qualquer caixa, com ou sem bolsa', () => {
