@@ -56,10 +56,12 @@ model Device {
   @@index([userId])
 }
 
-/// Ligar ou desligar uma fonte de mercado para todos.
+/// Ligar ou desligar uma fonte de mercado para todos, e as definições dela (sessão das ações do
+/// Yahoo, ajuste dos preços, sessão noturna da Shinnytech…): id da definição → valor.
 model ProviderSetting {
   provider  String   @id
   enabled   Boolean  @default(true)
+  settings  Json     @default("{}")
   updatedAt DateTime @updatedAt
 }
 

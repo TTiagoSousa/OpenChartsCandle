@@ -86,6 +86,10 @@ const Chart_Pane = ({ paneId, area, hidden = false, theme, compact, active, onFo
     });
     const offAlertRemoved = t.alertRemoved.on((a) => toolsRef.current.removeAlert(a.id));
     const offTf = t.timeframeChanged.on((tf) => ready && events.current.onTimeframe(paneId, tf.id));
+    // As definições de uma fonte mudaram (sessão, ajuste…): as velas voltam a vir com as novas.
+    const offSettings = window.candledesk.providers.onSettingsChanged(() => {
+      if (ready) void t.reload().catch(() => undefined);
+    });
     void t.ready.then(() => {
       if (terminal.current !== t) return;
       ready = true;
@@ -98,6 +102,7 @@ const Chart_Pane = ({ paneId, area, hidden = false, theme, compact, active, onFo
       offAlertChanged();
       offAlertRemoved();
       offTf();
+      offSettings();
       events.current.onGone(paneId);
       terminal.current = null;
       t.destroy();

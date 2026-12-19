@@ -3,7 +3,17 @@ import { createHash } from 'node:crypto';
 import { hostname } from 'node:os';
 import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { join } from 'node:path';
-import { isProviderId, PROVIDERS, type BarsQuery, type Credentials, type ProviderId, type StreamEvent } from '@candledesk/shared';
+import {
+  checkProviderSettings,
+  isProviderId,
+  providerInfo,
+  providerSettings,
+  PROVIDERS,
+  type BarsQuery,
+  type Credentials,
+  type ProviderId,
+  type StreamEvent,
+} from '@candledesk/shared';
 import { IPC, type ConnectionInfo, type ProviderState, type StoreChanges } from '../preload/api';
 import { AlertMonitor } from './alerts';
 import type { Backend } from './backend';
@@ -25,10 +35,11 @@ let serverStatus: ServerStatus = 'online';
 const alerts = new AlertMonitor(
   () => backend,
   (fired) => win?.webContents.send(IPC.alertsFired, fired),
-  () => {
+  (symbol) => {
     if (win?.isMinimized()) win.restore();
     win?.show();
     win?.focus();
+    win?.webContents.send(IPC.alertsOpen, symbol);
   },
 );
 
@@ -146,7 +157,12 @@ function registerIpc(): void {
   });
 
   ipcMain.handle(IPC.providers, (): ProviderState[] =>
-    PROVIDERS.map((p) => ({ ...p, enabled: config().isEnabled(p.id), credential: config().credentialInfo(p.id) })),
+    PROVIDERS.map((p) => ({
+      ...p,
+      enabled: config().isEnabled(p.id),
+      credential: config().credentialInfo(p.id),
+      settingValues: providerSettings(p.id, config().providerSettings(p.id)),
+    })),
   );
   const providerId = (id: unknown): ProviderId => {
     if (!isProviderId(id)) throw new Error('Fonte desconhecida');
@@ -163,6 +179,16 @@ function registerIpc(): void {
     config().removeCredentials(pid);
     if (backend instanceof LocalBackend) backend.credentialsChanged(pid);
   });
+  ipcMain.handle(IPC.setSettings, (e, id: unknown, values: unknown) => {
+    const pid = providerId(id);
+    // No modo servidor as definições são as do servidor (o admin muda-as na página das fontes).
+    if (!(backend instanceof LocalBackend)) throw new Error('As definições das fontes são do servidor.');
+    const patch = checkProviderSettings(providerInfo(pid)?.settings, values);
+    const next = { ...config().providerSettings(pid), ...patch };
+    config().setProviderSettings(pid, next);
+    backend.settingsChanged(pid, next);
+    e.sender.send(IPC.settingsChanged, pid);
+  });
   ipcMain.on(IPC.titleBar, (_e, colors: { color?: unknown; symbolColor?: unknown }) => {
     const hex = (v: unknown) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined);
     const color = hex(colors?.color);
@@ -170,7 +196,9 @@ function registerIpc(): void {
     if (win && color && symbolColor && process.platform !== 'darwin') win.setTitleBarOverlay({ color, symbolColor, height: 38 });
     if (win && color) win.setBackgroundColor(color);
   });
-  ipcMain.on(IPC.alertsSet, (_e, list: unknown) => alerts.set(list));
+  ipcMain.on(IPC.alertsSet, (_e, list: unknown, texts: unknown) =>
+    alerts.set(list, typeof texts === 'object' && texts !== null ? (texts as { fallback?: string }) : undefined),
+  );
   ipcMain.handle(IPC.health, () => backend.health());
   ipcMain.handle(IPC.updateGet, () => updater.current);
   ipcMain.handle(IPC.updateCheck, () => updater.check());

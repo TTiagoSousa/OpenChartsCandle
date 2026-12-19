@@ -8,6 +8,7 @@ import {
   cnMinutes,
   cnSessionStart,
   cnTradingDay,
+  isCnNight,
   tqSymbol,
 } from './providers/cn-futures';
 import { resetRests } from './providers/http';
@@ -489,5 +490,40 @@ describe('tqsdk: tempo real', () => {
     await p.bars({ symbol: 'SHFE:au', tf: 3600, to: FAR, countBack: 5 });
     expect(fake.state.logins).toEqual(['me', 'other']);
     expect(fake.state.sockets[0].closedByClient).toBe(true);
+  });
+});
+
+describe('tqsdk: sessão noturna', () => {
+  it('a noite vai das 18:00 às 8:00 de Xangai', () => {
+    expect(isCnNight(cn(2026, 6, 1, 21))).toBe(true);
+    expect(isCnNight(cn(2026, 6, 2, 1, 30))).toBe(true);
+    expect(isCnNight(cn(2026, 6, 2, 9))).toBe(false);
+    expect(isCnNight(cn(2026, 6, 2, 14, 59))).toBe(false);
+  });
+
+  it('só a sessão de dia: tira as velas da noite do histórico, e volta a pô-las quando a definição muda', async () => {
+    const hours = hourBars(48);
+    const fake = fakeTq({ [`KQ.m@SHFE.au/${DUR_H}`]: hours });
+    const p = provider(fake);
+    const all = await p.bars({ symbol: 'SHFE:au', tf: 3600, to: FAR, countBack: 48 });
+    expect(all.bars).toHaveLength(48);
+    p.settingsChanged({ nightSession: 'exclude' });
+    const day = await p.bars({ symbol: 'SHFE:au', tf: 3600, to: FAR, countBack: 48 });
+    expect(day.bars.length).toBeGreaterThan(0);
+    expect(day.bars.length).toBeLessThan(48);
+    expect(day.bars.every((b) => !isCnNight(b.time))).toBe(true);
+    p.settingsChanged({ nightSession: 'include' });
+    expect((await p.bars({ symbol: 'SHFE:au', tf: 3600, to: FAR, countBack: 48 })).bars).toHaveLength(48);
+  });
+
+  it('mudar a definição pede resync aos gráficos abertos', async () => {
+    const fake = fakeTq({ [`KQ.m@SHFE.au/${DUR_H}`]: hourBars(5) });
+    const p = provider(fake);
+    let resyncs = 0;
+    const off = p.subscribeBars('SHFE:au', 3600, () => undefined, () => resyncs++);
+    p.settingsChanged({ nightSession: 'exclude' });
+    p.settingsChanged({ nightSession: 'exclude' }); // o mesmo valor: nada a fazer
+    expect(resyncs).toBe(1);
+    off();
   });
 });

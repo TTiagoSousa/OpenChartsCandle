@@ -35,6 +35,8 @@ const App = ({ initialConnection }: { initialConnection: ConnectionInfo }) => {
   const [toast, setToast] = useState<typeof tools.lastFired>(null);
 
   useEffect(() => window.candledesk.connection.onChanged(setConnection), []);
+  // Clicaram na notificação de um alerta: o símbolo abre no gráfico ativo.
+  useEffect(() => window.candledesk.alerts.onOpen((symbol) => charts.openSymbol(symbol)), [charts]);
 
   useEffect(() => {
     const onRequest = (e: Event) => {

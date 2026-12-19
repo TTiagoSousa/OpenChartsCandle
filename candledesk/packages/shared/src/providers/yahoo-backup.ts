@@ -33,6 +33,11 @@ export class YahooBackup {
     this.naver = new NaverClient(options);
   }
 
+  /** Muda o ajuste das ações do Sina (as definições do Yahoo mudaram). */
+  setAdjustment(adjustment: 'splits' | 'all'): void {
+    this.sina.adjustment = adjustment;
+  }
+
   /** A reserva de um mercado, se houver. */
   source(inst: YahooInstrument): BackupSource | undefined {
     if (sinaMarket(inst)) return 'sina';

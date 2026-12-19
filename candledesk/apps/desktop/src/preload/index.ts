@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { StreamEvent } from '@candledesk/shared';
+import type { ProviderId, StreamEvent } from '@candledesk/shared';
 import { IPC, type ConnectionInfo, type DesktopApi, type UpdateState } from './api';
 import type { AlertFired } from './models';
 
@@ -37,13 +37,24 @@ const api: DesktopApi = {
     setEnabled: (id, enabled) => ipcRenderer.invoke(IPC.setEnabled, id, enabled),
     setCredentials: (id, credentials) => ipcRenderer.invoke(IPC.setCredentials, id, credentials),
     removeCredentials: (id) => ipcRenderer.invoke(IPC.removeCredentials, id),
+    setSettings: (id, values) => ipcRenderer.invoke(IPC.setSettings, id, values),
+    onSettingsChanged: (handler) => {
+      const listener = (_e: unknown, id: ProviderId) => handler(id);
+      ipcRenderer.on(IPC.settingsChanged, listener);
+      return () => ipcRenderer.removeListener(IPC.settingsChanged, listener);
+    },
   },
   alerts: {
-    set: (list) => ipcRenderer.send(IPC.alertsSet, list),
+    set: (list, texts) => ipcRenderer.send(IPC.alertsSet, list, texts),
     onFired: (handler) => {
       const listener = (_e: unknown, fired: AlertFired) => handler(fired);
       ipcRenderer.on(IPC.alertsFired, listener);
       return () => ipcRenderer.removeListener(IPC.alertsFired, listener);
+    },
+    onOpen: (handler) => {
+      const listener = (_e: unknown, symbol: string) => handler(symbol);
+      ipcRenderer.on(IPC.alertsOpen, listener);
+      return () => ipcRenderer.removeListener(IPC.alertsOpen, listener);
     },
   },
   updates: {

@@ -1,3 +1,7 @@
+import { ALERT_CONDITIONS, DEFAULT_REPEAT_MINUTES, MAX_REPEAT_MINUTES, type AlertCondition } from '@candledesk/shared';
+
+export { alertHit, type AlertCondition } from '@candledesk/shared';
+
 /**
  * Os dados das ferramentas da app (watchlists, alertas, notas). Ficam em chaves `candledesk.*`
  * como o resto, por isso seguem para o servidor quando a app está ligada a um.
@@ -5,6 +9,9 @@
 
 export const WATCHLISTS_KEY = 'candledesk.watchlists';
 export const ALERTS_KEY = 'candledesk.alerts';
+/** O registo dos alertas que dispararam (os mais recentes primeiro). */
+export const ALERT_LOG_KEY = 'candledesk.alerts.log';
+export const ALERT_LOG_MAX = 200;
 export const NOTES_KEY = 'candledesk.notes';
 export const SIDEBAR_KEY = 'candledesk.sidebar';
 
@@ -24,8 +31,6 @@ export interface Watchlists {
   lists: Watchlist[];
 }
 
-export type AlertCondition = 'crossing' | 'crossing_up' | 'crossing_down' | 'greater' | 'less';
-
 export interface PriceAlert {
   id: string;
   symbol: string;
@@ -33,8 +38,12 @@ export interface PriceAlert {
   condition: AlertCondition;
   message: string;
   active: boolean;
-  /** Dispara uma vez e desliga-se, ou sempre que a condição volta a acontecer (com 60 s de pausa). */
+  /** Dispara uma vez e desliga-se, ou sempre que a condição volta a acontecer (com `repeatMinutes` de pausa). */
   once: boolean;
+  /** "Sempre": a pausa mínima entre disparos, em minutos. */
+  repeatMinutes: number;
+  /** Depois desta data (ISO) deixa de disparar; sem ela, não expira. */
+  expiresAt?: string;
   createdAt: string;
   triggeredAt?: string;
   triggeredPrice?: number;
@@ -43,6 +52,17 @@ export interface PriceAlert {
 export interface AlertFired {
   id: string;
   price: number;
+  at: string;
+}
+
+/** Uma linha do registo de alertas: o que disparou, copiado (o alerta pode ser apagado depois). */
+export interface AlertLogEntry {
+  alertId: string;
+  symbol: string;
+  condition: AlertCondition;
+  level: number;
+  price: number;
+  message: string;
   at: string;
 }
 
@@ -92,7 +112,8 @@ export function normalizeWatchlists(raw: unknown, fallbackSymbols: string[]): Wa
   return { active, lists };
 }
 
-const CONDITIONS: AlertCondition[] = ['crossing', 'crossing_up', 'crossing_down', 'greater', 'less'];
+const CONDITIONS = ALERT_CONDITIONS;
+const isoDate = (v: unknown): string | undefined => (typeof v === 'string' && Number.isFinite(Date.parse(v)) ? v.slice(0, 40) : undefined);
 
 export function normalizeAlerts(raw: unknown): PriceAlert[] {
   if (!Array.isArray(raw)) return [];
@@ -107,12 +128,35 @@ export function normalizeAlerts(raw: unknown): PriceAlert[] {
       message: text(a.message, 200),
       active: a.active !== false,
       once: a.once !== false,
+      repeatMinutes:
+        typeof a.repeatMinutes === 'number' && Number.isFinite(a.repeatMinutes)
+          ? Math.min(MAX_REPEAT_MINUTES, Math.max(1, Math.round(a.repeatMinutes)))
+          : DEFAULT_REPEAT_MINUTES,
+      expiresAt: isoDate(a.expiresAt),
       createdAt: text(a.createdAt, 40, new Date().toISOString()),
       triggeredAt: typeof a.triggeredAt === 'string' ? a.triggeredAt : undefined,
       triggeredPrice: typeof a.triggeredPrice === 'number' ? a.triggeredPrice : undefined,
     });
   }
   return out.slice(0, 500);
+}
+
+export function normalizeAlertLog(raw: unknown): AlertLogEntry[] {
+  if (!Array.isArray(raw)) return [];
+  const out: AlertLogEntry[] = [];
+  for (const e of raw) {
+    if (!isRecord(e) || typeof e.symbol !== 'string' || typeof e.price !== 'number' || typeof e.level !== 'number' || !isoDate(e.at)) continue;
+    out.push({
+      alertId: text(e.alertId, 40),
+      symbol: e.symbol.slice(0, 40),
+      condition: CONDITIONS.includes(e.condition as AlertCondition) ? (e.condition as AlertCondition) : 'crossing',
+      level: e.level,
+      price: e.price,
+      message: text(e.message, 200),
+      at: isoDate(e.at)!,
+    });
+  }
+  return out.slice(0, ALERT_LOG_MAX);
 }
 
 export function normalizeNotes(raw: unknown): Note[] {
@@ -138,23 +182,4 @@ export function normalizeSidebar(raw: unknown): SidebarState {
     panel: panels.includes(r.panel as SidebarState['panel']) ? (r.panel as SidebarState['panel']) : 'watchlist',
     width: typeof r.width === 'number' ? Math.min(640, Math.max(260, r.width)) : 340,
   };
-}
-
-/**
- * A condição de um alerta entre dois preços seguidos. "crossing" é cruzar em qualquer sentido;
- * "greater"/"less" disparam enquanto o preço estiver do lado certo.
- */
-export function alertHit(condition: AlertCondition, level: number, previous: number | undefined, current: number): boolean {
-  switch (condition) {
-    case 'greater':
-      return current > level;
-    case 'less':
-      return current < level;
-    case 'crossing_up':
-      return previous !== undefined && previous < level && current >= level;
-    case 'crossing_down':
-      return previous !== undefined && previous > level && current <= level;
-    default:
-      return previous !== undefined && ((previous < level && current >= level) || (previous > level && current <= level));
-  }
 }

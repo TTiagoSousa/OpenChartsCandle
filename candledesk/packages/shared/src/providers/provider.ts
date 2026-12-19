@@ -28,6 +28,11 @@ export interface MarketProvider {
   owns?(symbol: string): boolean;
   /** As credenciais guardadas mudaram (as fontes com conta voltam a entrar). */
   credentialsChanged?(): void;
+  /**
+   * As definições da fonte mudaram (valores completos, já validados): passa a usá-las, esquece
+   * as velas que tinha feito com as antigas e avisa os gráficos abertos com `onResync`.
+   */
+  settingsChanged?(values: Record<string, string>): void;
   /** Liberta ligações e temporizadores. */
   close?(): void;
 }

@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, HttpCode, Param, Patch, Post, Put, Query
 import { AdminOnly, Authenticated } from 'src/auth/guards/admin.guard';
 import { ProviderService } from './provider.service';
 import { HealthService } from './health.service';
-import { CredentialsDto, HistoryQueryDto, SetEnabledDto } from './dto/provider.dto';
+import { CredentialsDto, HistoryQueryDto, SetEnabledDto, SetSettingsDto } from './dto/provider.dto';
 
 @Controller('providers')
 export class ProviderController {
@@ -42,6 +42,12 @@ export class ProviderController {
   @Patch(':id')
   setEnabled(@Param('id') id: string, @Body() dto: SetEnabledDto) {
     return this.providers.setEnabled(id, dto.enabled);
+  }
+
+  @AdminOnly()
+  @Patch(':id/settings')
+  setSettings(@Param('id') id: string, @Body() dto: SetSettingsDto) {
+    return this.providers.setSettings(id, dto.values);
   }
 
   @AdminOnly()

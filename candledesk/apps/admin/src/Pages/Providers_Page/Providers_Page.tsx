@@ -82,6 +82,52 @@ const Credentials_Form = ({ provider, onSaved }: { provider: ProviderRow; onSave
   );
 };
 
+/** As definições de uma fonte (sessão, ajuste…): guardam-se no servidor e aplicam-se já. */
+const Provider_Settings = ({ provider, onSaved }: { provider: ProviderRow; onSaved: (values: Record<string, string>) => void }) => {
+  const { t } = useTranslation();
+  const alert = useAlert();
+  const [busy, setBusy] = useState(false);
+  const defs = provider.settings ?? [];
+  if (!defs.length) return null;
+
+  const change = async (id: string, value: string) => {
+    setBusy(true);
+    try {
+      const res = await api.setSettings(provider.id, { [id]: value });
+      onSaved(res.settingValues);
+      alert.ok(t('providers.settingSaved'));
+    } catch (err) {
+      alert.fail(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="provider-settings">
+      <strong>{t('providers.settingsTitle')}</strong>
+      <div className="provider-settings-grid">
+        {defs.map((d) => {
+          const base = `providerSettings.${provider.id}.${d.id}`;
+          return (
+            <label key={d.id} className="field">
+              <span>{t(`${base}.label`, { defaultValue: d.label })}</span>
+              <select className="input" value={provider.settingValues?.[d.id] ?? d.default} disabled={busy} onChange={(e) => void change(d.id, e.target.value)}>
+                {d.options.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {t(`${base}.options.${o.value}`, { defaultValue: o.label })}
+                  </option>
+                ))}
+              </select>
+              {d.hint && <small className="muted">{t(`${base}.hint`, { defaultValue: d.hint })}</small>}
+            </label>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
 const Providers_Page = () => {
   const { t } = useTranslation();
   const alert = useAlert();
@@ -130,6 +176,10 @@ const Providers_Page = () => {
               <span className="switch-label">{p.enabled ? t('providers.enabled') : t('providers.disabled')}</span>
             </label>
           </div>
+          <Provider_Settings
+            provider={p}
+            onSaved={(values) => setData((list) => list?.map((x) => (x.id === p.id ? { ...x, settingValues: values } : x)) ?? null)}
+          />
           {p.credentialFields.length === 0 ? (
             <p className="muted">{t('providers.noKeysNeeded')}</p>
           ) : (

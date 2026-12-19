@@ -101,7 +101,9 @@
       "keyRequired": "Sem conta (obrigatória: esta fonte só dá dados com a tua conta).",
       "remove": "Apagar chave",
       "confirmRemove": "Apagar a chave de {{name}}?",
-      "reloadHint": "Os gráficos abertos usam a fonte nova depois de reabrir o separador."
+      "reloadHint": "Os gráficos abertos usam a fonte nova depois de reabrir o separador.",
+      "settingsTitle": "Definições",
+      "settingSaved": "Os gráficos abertos voltam a carregar com a nova definição."
     },
     "status": {
       "intro": "Verifica se as fontes de dados estão a responder.",
@@ -230,7 +232,23 @@
         "crossing_down": "Cruza para baixo",
         "greater": "Acima de",
         "less": "Abaixo de"
-      }
+      },
+      "notifyFallback": "Alerta em {{price}}",
+      "trigger": "Disparo",
+      "everyTime": "Sempre que acontecer",
+      "repeatMinutes": "Pausa mínima (min)",
+      "everyMinutes_one": "Sempre, no máximo 1 vez por minuto",
+      "everyMinutes_other": "Sempre, no máximo 1 vez a cada {{count}} min",
+      "expires": "Expira em (opcional)",
+      "expiresAt": "expira {{time}}",
+      "expired": "expirou {{time}}",
+      "views": {
+        "alerts": "Alertas",
+        "log": "Registo de alertas"
+      },
+      "clearLog": "Limpar o registo",
+      "confirmClearLog": "Apagar o registo de alertas?",
+      "logEmpty": "Nenhum alerta disparou ainda."
     },
     "notes": {
       "title": "Notas de {{symbol}}",
@@ -296,6 +314,44 @@
       "off": "Íman desligado",
       "weak": "Íman fraco",
       "strong": "Íman forte"
+    }
+  },
+  "providerSettings": {
+    "yahoo": {
+      "stockSession": {
+        "label": "Sessão das ações dos EUA",
+        "hint": "Nos intervalos intradiários.",
+        "options": {
+          "rth": "Só a sessão normal (9:30–16:00)",
+          "eth": "Com pré e pós-mercado (4:00–20:00)"
+        }
+      },
+      "adjustment": {
+        "label": "Ajuste dos preços",
+        "hint": "Nas velas diárias e semanais das ações e ETFs.",
+        "options": {
+          "splits": "Só desdobramentos (como o TradingView)",
+          "all": "Desdobramentos e dividendos"
+        }
+      },
+      "futuresSession": {
+        "label": "Sessão dos futuros da CME",
+        "hint": "Nos intervalos intradiários.",
+        "options": {
+          "eth": "Sessão eletrónica completa",
+          "rth": "Só o horário normal (9:30–16:15)"
+        }
+      }
+    },
+    "tqsdk": {
+      "nightSession": {
+        "label": "Sessão noturna",
+        "hint": "Nos intervalos intradiários; as velas diárias são as da bolsa.",
+        "options": {
+          "include": "Incluir (21:00 até ao fecho)",
+          "exclude": "Só a sessão de dia"
+        }
+      }
     }
   }
 }

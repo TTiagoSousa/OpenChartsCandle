@@ -101,7 +101,9 @@
       "keyRequired": "No account (required: this source only serves data with your account).",
       "remove": "Delete key",
       "confirmRemove": "Delete the {{name}} key?",
-      "reloadHint": "Open charts use the change after the tab is reopened."
+      "reloadHint": "Open charts use the change after the tab is reopened.",
+      "settingsTitle": "Settings",
+      "settingSaved": "Open charts reload with the new setting."
     },
     "status": {
       "intro": "Checks whether the data sources are responding.",
@@ -230,7 +232,23 @@
         "crossing_down": "Crossing down",
         "greater": "Greater than",
         "less": "Less than"
-      }
+      },
+      "notifyFallback": "Alert at {{price}}",
+      "trigger": "Trigger",
+      "everyTime": "Every time",
+      "repeatMinutes": "Minimum gap (min)",
+      "everyMinutes_one": "Every time, at most once a minute",
+      "everyMinutes_other": "Every time, at most once every {{count}} min",
+      "expires": "Expires on (optional)",
+      "expiresAt": "expires {{time}}",
+      "expired": "expired {{time}}",
+      "views": {
+        "alerts": "Alerts",
+        "log": "Alert log"
+      },
+      "clearLog": "Clear the log",
+      "confirmClearLog": "Delete the alert log?",
+      "logEmpty": "No alert has fired yet."
     },
     "notes": {
       "title": "{{symbol}} notes",
@@ -311,5 +329,43 @@
     "linebreak": "Line break",
     "kagi": "Kagi",
     "pnf": "Point & figure"
+  },
+  "providerSettings": {
+    "yahoo": {
+      "stockSession": {
+        "label": "US stock session",
+        "hint": "On intraday timeframes.",
+        "options": {
+          "rth": "Regular session only (9:30–16:00)",
+          "eth": "With pre- and post-market (4:00–20:00)"
+        }
+      },
+      "adjustment": {
+        "label": "Price adjustment",
+        "hint": "On daily and weekly bars of stocks and ETFs.",
+        "options": {
+          "splits": "Splits only (like TradingView)",
+          "all": "Splits and dividends"
+        }
+      },
+      "futuresSession": {
+        "label": "CME futures session",
+        "hint": "On intraday timeframes.",
+        "options": {
+          "eth": "Full electronic session",
+          "rth": "Regular hours only (9:30–16:15)"
+        }
+      }
+    },
+    "tqsdk": {
+      "nightSession": {
+        "label": "Night session",
+        "hint": "On intraday timeframes; daily bars are the exchange's.",
+        "options": {
+          "include": "Include (21:00 to the close)",
+          "exclude": "Day session only"
+        }
+      }
+    }
   }
 }

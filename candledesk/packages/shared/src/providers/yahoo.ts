@@ -157,6 +157,11 @@ class Poller<T> {
     };
   }
 
+  /** Avisa todos os que estão à escuta para voltarem a pedir o histórico. */
+  resync(): void {
+    for (const l of this.listeners) l.onResync?.();
+  }
+
   stop(): void {
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
@@ -270,7 +275,9 @@ export class YahooProvider implements MarketProvider {
   private failover: Failover<Source>;
   /** O que se aprendeu de cada código do Yahoo nas respostas: fuso e início da cotação. */
   private meta = new Map<string, { timezone?: string; firstTrade?: number }>();
-  private pollers = new Map<string, { stop(): void }>();
+  private pollers = new Map<string, { stop(): void; resync(): void }>();
+  /** Sobe quando as definições mudam: as consultas em curso refazem o plano na volta seguinte. */
+  private settingsVersion = 0;
   private rthOffsets = new Map<number, number>();
 
   constructor(options: YahooOptions = {}) {
@@ -559,7 +566,8 @@ export class YahooProvider implements MarketProvider {
 
   subscribeBars(symbol: string, tf: number, onBar: (bar: Bar) => void, onResync?: () => void): () => void {
     const inst = this.instrumentOrThrow(symbol);
-    const p = this.planOf(inst, tf);
+    let p = this.planOf(inst, tf);
+    let version = this.settingsVersion;
     const backup = this.backup;
     const hasBackup = !!backup?.supports(inst, tf);
     const poller = this.poller<Bar>(`bars|${symbol}|${tf}`, (resync) => {
@@ -623,6 +631,14 @@ export class YahooProvider implements MarketProvider {
       };
 
       return async () => {
+        if (version !== this.settingsVersion) {
+          // As definições mudaram: o plano (sessão, ajuste) refaz-se e as velas começam de novo.
+          version = this.settingsVersion;
+          p = this.planOf(inst, tf);
+          last = undefined;
+          alignRef = undefined;
+          anchor = undefined;
+        }
         let used: Source = 'yahoo';
         const out = await this.route(
           hasBackup,
@@ -733,6 +749,23 @@ export class YahooProvider implements MarketProvider {
       );
     }
     return Promise.all(checks);
+  }
+
+  /**
+   * As definições mudaram (sessão das ações, ajuste, sessão dos futuros): os pedidos seguintes
+   * usam-nas, as consultas em tempo real refazem o plano e os gráficos abertos voltam a pedir.
+   */
+  settingsChanged(values: Record<string, string>): void {
+    const stocksEth = values.stockSession === 'eth';
+    const futuresRth = values.futuresSession === 'rth';
+    const adjustAll = values.adjustment === 'all';
+    if (stocksEth === this.stocksEth && futuresRth === this.futuresRth && adjustAll === this.adjustAll) return;
+    this.stocksEth = stocksEth;
+    this.futuresRth = futuresRth;
+    this.adjustAll = adjustAll;
+    this.backup?.setAdjustment(adjustAll ? 'all' : 'splits');
+    this.settingsVersion++;
+    for (const [key, poller] of this.pollers) if (key.startsWith('bars|')) poller.resync();
   }
 
   close(): void {

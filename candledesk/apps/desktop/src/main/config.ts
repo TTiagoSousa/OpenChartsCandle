@@ -33,6 +33,8 @@ interface StoredConfig {
   server: ServerLink | null;
   credentials: Partial<Record<ProviderId, StoredCredential>>;
   enabled: Partial<Record<ProviderId, boolean>>;
+  /** As definições de cada fonte no modo local (sessão do Yahoo, noite da Shinnytech…). */
+  providerSettings?: Partial<Record<ProviderId, Record<string, string>>>;
   window: { width: number; height: number; x?: number; y?: number; maximized: boolean } | null;
 }
 
@@ -115,6 +117,16 @@ class Config {
 
   setEnabled(id: ProviderId, enabled: boolean): void {
     this.data.enabled[id] = enabled;
+    this.save();
+  }
+
+  /** Os valores guardados das definições de uma fonte (os em falta ficam com o valor por omissão). */
+  providerSettings(id: ProviderId): Record<string, string> {
+    return { ...(this.data.providerSettings?.[id] ?? {}) };
+  }
+
+  setProviderSettings(id: ProviderId, values: Record<string, string>): void {
+    this.data.providerSettings = { ...(this.data.providerSettings ?? {}), [id]: values };
     this.save();
   }
 

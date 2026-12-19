@@ -1,5 +1,16 @@
 import type { AlertFired } from './models';
-import type { BarsBlock, BarsQuery, CheckResult, Credentials, CredentialInfo, MarketSymbol, ProviderId, ProviderInfo, StreamEvent } from '@candledesk/shared';
+import type {
+  BarsBlock,
+  BarsQuery,
+  CheckResult,
+  Credentials,
+  CredentialInfo,
+  MarketSymbol,
+  ProviderId,
+  ProviderInfo,
+  ProviderSettingValues,
+  StreamEvent,
+} from '@candledesk/shared';
 
 /** Os nomes dos canais IPC entre a janela e o processo principal. */
 export const IPC = {
@@ -20,11 +31,14 @@ export const IPC = {
   setEnabled: 'providers:enabled',
   setCredentials: 'providers:set-credentials',
   removeCredentials: 'providers:remove-credentials',
+  setSettings: 'providers:set-settings',
+  settingsChanged: 'providers:settings-changed',
   health: 'health:get',
   openExternal: 'app:open-external',
   alertsSet: 'alerts:set',
   titleBar: 'app:title-bar',
   alertsFired: 'alerts:fired',
+  alertsOpen: 'alerts:open',
   updateGet: 'update:get',
   updateCheck: 'update:check',
   updateInstall: 'update:install',
@@ -57,6 +71,8 @@ export interface UpdateState {
 export interface ProviderState extends ProviderInfo {
   enabled: boolean;
   credential: CredentialInfo | null;
+  /** Os valores das definições da fonte (`ProviderInfo.settings`), com os por omissão no que falta. */
+  settingValues: ProviderSettingValues;
 }
 
 export interface StoreChanges {
@@ -91,11 +107,17 @@ export interface DesktopApi {
     setEnabled(id: ProviderId, enabled: boolean): Promise<void>;
     setCredentials(id: ProviderId, credentials: Credentials): Promise<void>;
     removeCredentials(id: ProviderId): Promise<void>;
+    /** Muda definições de uma fonte (só no modo local); os gráficos abertos voltam a carregar. */
+    setSettings(id: ProviderId, values: ProviderSettingValues): Promise<void>;
+    /** As definições de uma fonte mudaram: a janela recarrega os gráficos. */
+    onSettingsChanged(handler: (id: ProviderId) => void): () => void;
   };
   alerts: {
-    /** A lista atual (a janela manda-a sempre que muda). */
-    set(list: unknown): void;
+    /** A lista atual (a janela manda-a sempre que muda), com o texto da notificação na língua da app. */
+    set(list: unknown, texts?: { fallback: string }): void;
     onFired(handler: (fired: AlertFired) => void): () => void;
+    /** Clicaram na notificação de um alerta: abrir o símbolo. */
+    onOpen(handler: (symbol: string) => void): () => void;
   };
   updates: {
     get(): Promise<UpdateState>;

@@ -5,13 +5,17 @@ import { join } from 'path';
 import {
   Market,
   PROVIDERS,
+  checkProviderSettings,
   createProviders,
   isProviderId,
   providerInfo,
+  providerSettings,
   type CredentialInfo,
   type Credentials,
   type ProviderId,
+  type ProviderSettingValues,
 } from '@candledesk/shared';
+import type { Prisma } from 'src/generated/prisma/client/client';
 import { PrismaService } from 'src/prisma/prisma.service';
 import { decryptToken, encryptToken } from 'src/utils/crypto/token-cipher';
 import { CredentialsDto } from './dto/provider.dto';
@@ -26,6 +30,8 @@ const hint = (key: string) => (key.length <= 4 ? '••••' : `••••$
 @Injectable()
 export class ProviderService implements OnModuleInit, OnModuleDestroy {
   private enabled = new Map<ProviderId, boolean>();
+  /** As definições guardadas de cada fonte (o que está na base de dados, sem os valores por omissão). */
+  private settings = new Map<ProviderId, ProviderSettingValues>();
   /** As credenciais decifradas das fontes que precisam delas para os dados (OANDA, Shinnytech), em memória. */
   private keyed = new Map<ProviderId, Credentials>();
   readonly market: Market;
@@ -37,6 +43,7 @@ export class ProviderService implements OnModuleInit, OnModuleDestroy {
         credentials: (id) => this.keyed.get(id) ?? null,
         // As listas lentas (Eastmoney) entre arranques: na instalação, em /var/lib/candledesk/.cache.
         listCache: fileListCache(process.env.CANDLEDESK_CACHE_DIR || join(homedir(), '.cache', 'candledesk')),
+        settings: (id) => this.settings.get(id) ?? null,
       }),
       (id) => this.isEnabled(id),
     );
@@ -44,7 +51,14 @@ export class ProviderService implements OnModuleInit, OnModuleDestroy {
 
   async onModuleInit() {
     const rows = await this.prisma.providerSetting.findMany();
-    for (const row of rows) if (isProviderId(row.provider)) this.enabled.set(row.provider, row.enabled);
+    for (const row of rows) {
+      if (!isProviderId(row.provider)) continue;
+      this.enabled.set(row.provider, row.enabled);
+      const values = providerSettings(row.provider, row.settings);
+      this.settings.set(row.provider, values);
+      // As fontes foram criadas antes de a base de dados responder: passam já a usar o que lá está.
+      this.market.settingsChanged(row.provider, values);
+    }
     for (const p of PROVIDERS) if (p.needsKey) await this.loadKeyed(p.id);
   }
 
@@ -84,7 +98,7 @@ export class ProviderService implements OnModuleInit, OnModuleDestroy {
             updatedAt: c.updatedAt.toISOString(),
           }
         : null;
-      return { ...p, enabled: this.isEnabled(p.id), credential };
+      return { ...p, enabled: this.isEnabled(p.id), credential, settingValues: providerSettings(p.id, this.settings.get(p.id)) };
     });
   }
 
@@ -93,6 +107,26 @@ export class ProviderService implements OnModuleInit, OnModuleDestroy {
     await this.prisma.providerSetting.upsert({ where: { provider: id }, create: { provider: id, enabled }, update: { enabled } });
     this.enabled.set(id, enabled);
     return { id, enabled };
+  }
+
+  /**
+   * Muda definições de uma fonte (só as que ela declara, com valores conhecidos) e aplica-as já:
+   * as velas seguintes vêm com elas e os gráficos abertos recebem um resync.
+   */
+  async setSettings(rawId: string, values: unknown) {
+    const id = this.assertProvider(rawId);
+    let patch: ProviderSettingValues;
+    try {
+      patch = checkProviderSettings(providerInfo(id)?.settings, values);
+    } catch (e) {
+      throw new BadRequestException(e instanceof Error ? e.message : 'Definições inválidas');
+    }
+    const next = providerSettings(id, { ...this.settings.get(id), ...patch });
+    const json = next as Prisma.InputJsonObject;
+    await this.prisma.providerSetting.upsert({ where: { provider: id }, create: { provider: id, settings: json }, update: { settings: json } });
+    this.settings.set(id, next);
+    this.market.settingsChanged(id, next);
+    return { id, settingValues: next };
   }
 
   async setCredentials(rawId: string, dto: CredentialsDto) {

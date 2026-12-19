@@ -18,7 +18,7 @@ import { aggregate, sliceBefore } from '../time';
 import type { Bar, BarsBlock, BarsQuery, CheckResult, Credentials, MarketSymbol, Quote } from '../types';
 import { HttpError, requestJson, type FetchFn } from './http';
 import { PROBE_TIMEOUT_MS, timedCheck, timeoutSignal, unconfiguredCheck, type MarketProvider } from './provider';
-import { CN_FUTURE_SYMBOLS, cnFutureOf, cnTradingDay } from './cn-futures';
+import { CN_FUTURE_SYMBOLS, cnFutureOf, cnTradingDay, isCnNight } from './cn-futures';
 
 /** O início de sessão e o serviço de nomes, como o tqsdk-python (Apache-2.0) os pede. */
 export const TQ_AUTH_URL = 'https://auth.shinnytech.com/auth/realms/shinnytech/protocol/openid-connect/token';
@@ -242,6 +242,11 @@ export interface TqsdkOptions {
   nameServiceUrl?: string;
   /** Quanto se espera por um gráfico de histórico (30 s). */
   historyTimeoutMs?: number;
+  /**
+   * A sessão noturna nas velas intradiárias: `include` (por omissão) ou `exclude`, só a sessão
+   * de dia. As velas diárias ficam como a bolsa as dá (a noite conta para o dia seguinte).
+   */
+  nightSession?: 'include' | 'exclude';
 }
 
 const sameBar = (a: Bar, b: Bar) =>
@@ -273,6 +278,7 @@ export class TqsdkProvider implements MarketProvider {
   private readonly authUrl: string;
   private readonly nsUrl: string;
   private readonly historyTimeout: number;
+  private dayOnly: boolean;
 
   private conn: TqConn | null = null;
   private connecting: Promise<TqConn> | null = null;
@@ -293,6 +299,23 @@ export class TqsdkProvider implements MarketProvider {
     this.authUrl = options.authUrl ?? TQ_AUTH_URL;
     this.nsUrl = options.nameServiceUrl ?? TQ_NAME_SERVICE_URL;
     this.historyTimeout = options.historyTimeoutMs ?? HISTORY_TIMEOUT_MS;
+    this.dayOnly = options.nightSession === 'exclude';
+  }
+
+  /** As velas intradiárias sem as da sessão noturna, se a definição o pedir. */
+  private session(bars: Bar[]): Bar[] {
+    return this.dayOnly ? bars.filter((b) => !isCnNight(b.time)) : bars;
+  }
+
+  /** A definição da sessão noturna mudou: os gráficos abertos voltam a pedir o histórico. */
+  settingsChanged(values: Record<string, string>): void {
+    const dayOnly = values.nightSession === 'exclude';
+    if (dayOnly === this.dayOnly) return;
+    this.dayOnly = dayOnly;
+    for (const sub of this.charts.values()) {
+      sub.last = null;
+      sub.onResync?.();
+    }
   }
 
   /** Os 77 produtos (o contrato principal de cada um), sem rede nem conta. */
@@ -598,7 +621,7 @@ export class TqsdkProvider implements MarketProvider {
 
     if (query.tf < DAY) {
       const h = await this.history(conn, contract.tq, query.tf, endMs, count, signal);
-      const bars = h.bars.filter((b) => b.time < query.to);
+      const bars = this.session(h.bars.filter((b) => b.time < query.to));
       return { bars: bars.slice(-count), noMore: !h.more };
     }
     if (query.tf === DAY) {
@@ -645,6 +668,7 @@ export class TqsdkProvider implements MarketProvider {
     let bars = native;
     if (sub.tf === DAY) bars = toDays(native);
     else if (sub.tf === WEEK) bars = aggregate(toDays(native), WEEK);
+    else bars = this.session(native);
     for (const b of bars) {
       const last = sub.last;
       if (last && (b.time < last.time || sameBar(b, last))) continue;

@@ -18,6 +18,7 @@ export class LocalBackend implements Backend {
       binance: { sign },
       credentials: (id) => config().credentials(id),
       listCache: fileListCache(join(app.getPath('userData'), 'cache')),
+      settings: (id) => config().providerSettings(id),
     }),
     (id) => config().isEnabled(id),
   );
@@ -26,6 +27,11 @@ export class LocalBackend implements Backend {
   /** As credenciais de uma fonte mudaram (OANDA, Shinnytech): volta a entrar com as novas. */
   credentialsChanged(id: ProviderId) {
     this.market.credentialsChanged(id);
+  }
+
+  /** As definições de uma fonte mudaram (sessão, ajuste…): a fonte passa a usá-las. */
+  settingsChanged(id: ProviderId, values: unknown) {
+    this.market.settingsChanged(id, values);
   }
 
   symbols() {

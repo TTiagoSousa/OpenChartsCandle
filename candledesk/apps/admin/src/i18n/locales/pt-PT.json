@@ -93,7 +93,9 @@
     "confirmRemove": "Apagar a chave de {{name}}? A app deixa de a poder usar.",
     "keySaved": "Chave guardada.",
     "keyRemoved": "Chave apagada.",
-    "keyPlaceholder": "Cola aqui a chave"
+    "keyPlaceholder": "Cola aqui a chave",
+    "settingsTitle": "Definições",
+    "settingSaved": "Definição guardada. Os gráficos abertos na app passam a usá-la quando voltarem a carregar."
   },
   "users": {
     "title": "Utilizadores",
@@ -195,6 +197,44 @@
       "publish": "A publicar o admin",
       "rollback": "A repor a versão anterior",
       "done": "Concluído"
+    }
+  },
+  "providerSettings": {
+    "yahoo": {
+      "stockSession": {
+        "label": "Sessão das ações dos EUA",
+        "hint": "Nos intervalos intradiários.",
+        "options": {
+          "rth": "Só a sessão normal (9:30–16:00)",
+          "eth": "Com pré e pós-mercado (4:00–20:00)"
+        }
+      },
+      "adjustment": {
+        "label": "Ajuste dos preços",
+        "hint": "Nas velas diárias e semanais das ações e ETFs.",
+        "options": {
+          "splits": "Só desdobramentos (como o TradingView)",
+          "all": "Desdobramentos e dividendos"
+        }
+      },
+      "futuresSession": {
+        "label": "Sessão dos futuros da CME",
+        "hint": "Nos intervalos intradiários.",
+        "options": {
+          "eth": "Sessão eletrónica completa",
+          "rth": "Só o horário normal (9:30–16:15)"
+        }
+      }
+    },
+    "tqsdk": {
+      "nightSession": {
+        "label": "Sessão noturna",
+        "hint": "Nos intervalos intradiários; as velas diárias são as da bolsa.",
+        "options": {
+          "include": "Incluir (21:00 até ao fecho)",
+          "exclude": "Só a sessão de dia"
+        }
+      }
     }
   }
 }

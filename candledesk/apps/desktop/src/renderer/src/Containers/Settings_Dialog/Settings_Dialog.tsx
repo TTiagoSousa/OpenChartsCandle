@@ -105,6 +105,51 @@ const Connection_Section = ({ connection }: { connection: ConnectionInfo }) => {
   );
 };
 
+/** As definições de uma fonte (sessão, ajuste…): mudam já e os gráficos abertos voltam a carregar. */
+const Provider_Settings = ({ provider, onChange }: { provider: ProviderState; onChange: () => void }) => {
+  const { t } = useTranslation();
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+  const defs = provider.settings ?? [];
+  if (!defs.length) return null;
+
+  const change = async (id: string, value: string) => {
+    setError('');
+    setSaved(false);
+    try {
+      await window.candledesk.providers.setSettings(provider.id, { [id]: value });
+      setSaved(true);
+      onChange();
+    } catch (err) {
+      setError(errorText(err, t('errors.generic')));
+    }
+  };
+
+  return (
+    <div className="provider-settings">
+      <strong>{t('settings.keys.settingsTitle')}</strong>
+      {defs.map((d) => {
+        const base = `providerSettings.${provider.id}.${d.id}`;
+        return (
+          <label key={d.id} className="field">
+            <span>{t(`${base}.label`, { defaultValue: d.label })}</span>
+            <select className="input" value={provider.settingValues[d.id] ?? d.default} onChange={(e) => void change(d.id, e.target.value)}>
+              {d.options.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {t(`${base}.options.${o.value}`, { defaultValue: o.label })}
+                </option>
+              ))}
+            </select>
+            {d.hint && <small className="muted">{t(`${base}.hint`, { defaultValue: d.hint })}</small>}
+          </label>
+        );
+      })}
+      {saved && <p className="muted small">{t('settings.keys.settingSaved')}</p>}
+      {error && <p className="error-text">{error}</p>}
+    </div>
+  );
+};
+
 const Provider_Keys = ({ provider, canEncrypt, onChange }: { provider: ProviderState; canEncrypt: boolean; onChange: () => void }) => {
   const { t } = useTranslation();
   const dialog = useDialog();
@@ -153,6 +198,7 @@ const Provider_Keys = ({ provider, canEncrypt, onChange }: { provider: ProviderS
           <span>{t('settings.keys.enabled')}</span>
         </label>
       </div>
+      <Provider_Settings provider={provider} onChange={onChange} />
       {!fields.length ? (
         <p className="muted">{t('settings.keys.noKeysNeeded')}</p>
       ) : (

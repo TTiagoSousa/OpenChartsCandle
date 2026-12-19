@@ -357,6 +357,16 @@ export function cnTradingDay(t: number): number {
   return day * DAY;
 }
 
+/**
+ * A vela de `t` (segundos UTC, a hora de abertura) é da sessão noturna? Entre as 18:00 e as
+ * 8:00 de Xangai: a noite abre às 21:00 e fecha o mais tardar às 2:30, o dia abre às 9:00 e
+ * fecha o mais tardar às 15:15, por isso não há dúvidas pelo meio.
+ */
+export function isCnNight(t: number): boolean {
+  const s = ((((t + CN_OFFSET) % DAY) + DAY) % DAY) / 60;
+  return s >= hm(18) || s < hm(8);
+}
+
 const symbolOf = (id: string, product: CnFuture, name: string): MarketSymbol => ({
   symbol: id,
   name,

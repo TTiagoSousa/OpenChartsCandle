@@ -180,7 +180,8 @@ export interface SinaOptions {
 export class SinaClient {
   private fetchFn: FetchFn;
   private now: () => number;
-  private adjustment: 'splits' | 'all';
+  /** Pode mudar com as definições do Yahoo (`YahooBackup.setAdjustment`). */
+  adjustment: 'splits' | 'all';
   /** Os fatores de ajuste de cada ação, partilhados por todos os gráficos (1 dia; 10 min depois de um erro). */
   private factors = new Map<string, { at: number; factors: SinaFactor[]; failed: boolean }>();
 

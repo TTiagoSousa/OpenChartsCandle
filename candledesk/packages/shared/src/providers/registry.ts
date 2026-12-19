@@ -14,6 +14,7 @@ import { HyperliquidProvider, type HyperliquidOptions } from './hyperliquid';
 import { TqsdkProvider, type TqsdkOptions } from './tqsdk';
 import { OandaProvider, type OandaOptions } from './oanda';
 import { BiquoteProvider, type BiquoteOptions } from './biquote';
+import { resolveProviderSettings, type ProviderSettingDef, type ProviderSettingValues } from './settings';
 
 export interface ProviderInfo {
   id: ProviderId;
@@ -25,7 +26,57 @@ export interface ProviderInfo {
   credentialLabels?: Partial<Record<'key' | 'secret' | 'passphrase', string>>;
   /** As credenciais são precisas para os dados de mercado? */
   needsKey: boolean;
+  /** As definições desta fonte (sessões, ajuste dos preços…), se tiver. */
+  settings?: ProviderSettingDef[];
 }
+
+/** As definições do Yahoo: as mesmas do OpenBar (sessão das ações, ajuste, sessão dos futuros). */
+const YAHOO_SETTINGS: ProviderSettingDef[] = [
+  {
+    id: 'stockSession',
+    label: 'Sessão das ações dos EUA',
+    hint: 'Nos intervalos intradiários.',
+    options: [
+      { value: 'rth', label: 'Só a sessão normal (9:30–16:00)' },
+      { value: 'eth', label: 'Com pré e pós-mercado (4:00–20:00)' },
+    ],
+    default: 'rth',
+  },
+  {
+    id: 'adjustment',
+    label: 'Ajuste dos preços',
+    hint: 'Nas velas diárias e semanais das ações e ETFs.',
+    options: [
+      { value: 'splits', label: 'Só desdobramentos (como o TradingView)' },
+      { value: 'all', label: 'Desdobramentos e dividendos' },
+    ],
+    default: 'splits',
+  },
+  {
+    id: 'futuresSession',
+    label: 'Sessão dos futuros da CME',
+    hint: 'Nos intervalos intradiários.',
+    options: [
+      { value: 'eth', label: 'Sessão eletrónica completa' },
+      { value: 'rth', label: 'Só o horário normal (9:30–16:15)' },
+    ],
+    default: 'eth',
+  },
+];
+
+/** As definições da Shinnytech: a sessão noturna dos futuros da China. */
+const TQSDK_SETTINGS: ProviderSettingDef[] = [
+  {
+    id: 'nightSession',
+    label: 'Sessão noturna',
+    hint: 'Nos intervalos intradiários; as velas diárias são as da bolsa.',
+    options: [
+      { value: 'include', label: 'Incluir (21:00 até ao fecho)' },
+      { value: 'exclude', label: 'Só a sessão de dia' },
+    ],
+    default: 'include',
+  },
+];
 
 /** As fontes que existem. */
 export const PROVIDERS: ProviderInfo[] = [
@@ -74,6 +125,7 @@ export const PROVIDERS: ProviderInfo[] = [
       'Ações e ETFs dos EUA (a lista toda da Nasdaq: NASDAQ:AAPL, AMEX:SPY), da Índia (NSE:RELIANCE), da Coreia (KRX:005930), do Japão (TSE:7203) e do Brasil, índices (SP:SPX, CBOE:VIX, TVC:NI225), 18 pares de forex (FX:EURUSD) e futuros da CME (CME_MINI:NQ1!, COMEX:GC1!) pelo Yahoo Finance, sem chave. Se o Yahoo falhar, o Sina e o Naver servem de reserva. Tempo real por consulta a cada 5 s; 1 min só nos últimos 30 dias.',
     credentialFields: [],
     needsKey: false,
+    settings: YAHOO_SETTINGS,
   },
   {
     id: 'eastmoney',
@@ -138,11 +190,29 @@ export const PROVIDERS: ProviderInfo[] = [
     credentialFields: ['key', 'secret'],
     credentialLabels: { key: 'Utilizador', secret: 'Palavra-passe' },
     needsKey: true,
+    settings: TQSDK_SETTINGS,
   },
 ];
 
 export const providerInfo = (id: string): ProviderInfo | undefined => PROVIDERS.find((p) => p.id === id);
 export const isProviderId = (id: unknown): id is ProviderId => typeof id === 'string' && PROVIDERS.some((p) => p.id === id);
+
+/** Os valores completos das definições de uma fonte (os guardados, e os por omissão no resto). */
+export const providerSettings = (id: ProviderId, raw?: unknown): ProviderSettingValues => resolveProviderSettings(providerInfo(id)?.settings, raw);
+
+/** As definições do Yahoo nas opções da fonte. */
+export function yahooSettings(values: ProviderSettingValues): Pick<YahooOptions, 'stockSession' | 'adjustment' | 'futuresSession'> {
+  return {
+    stockSession: values.stockSession === 'eth' ? 'eth' : 'rth',
+    adjustment: values.adjustment === 'all' ? 'all' : 'splits',
+    futuresSession: values.futuresSession === 'rth' ? 'rth' : 'eth',
+  };
+}
+
+/** As definições da Shinnytech nas opções da fonte. */
+export function tqsdkSettings(values: ProviderSettingValues): Pick<TqsdkOptions, 'nightSession'> {
+  return { nightSession: values.nightSession === 'exclude' ? 'exclude' : 'include' };
+}
 
 export interface ProvidersOptions {
   simulator?: SimulatorOptions;
@@ -163,17 +233,20 @@ export interface ProvidersOptions {
   credentials?: (id: ProviderId) => Credentials | null;
   /** Onde as fontes guardam as listas lentas entre arranques (o servidor e a app usam o disco). */
   listCache?: ListCache;
+  /** As definições guardadas de cada fonte (sessões, ajuste…); as opções explícitas acima ganham. */
+  settings?: (id: ProviderId) => unknown;
 }
 
 export function createProviders(options: ProvidersOptions = {}): Map<ProviderId, MarketProvider> {
   const creds = (id: ProviderId) => () => options.credentials?.(id) ?? null;
+  const settings = (id: ProviderId) => providerSettings(id, options.settings?.(id));
   return new Map<ProviderId, MarketProvider>([
     ['simulator', new SimulatorProvider(options.simulator)],
     ['binance', new BinanceProvider(options.binance)],
     ['bybit', new BybitProvider({ sign: options.binance?.sign, ...options.bybit })],
     ['okx', new OkxProvider({ sign: options.binance?.sign, ...options.okx })],
     ['coinbase', new CoinbaseProvider(options.coinbase)],
-    ['yahoo', new YahooProvider(options.yahoo)],
+    ['yahoo', new YahooProvider({ ...yahooSettings(settings('yahoo')), ...options.yahoo })],
     ['eastmoney', new EastmoneyProvider({ listCache: options.listCache, ...options.eastmoney })],
     ['mexc', new MexcProvider(options.mexc)],
     ['bitget', new BitgetProvider(options.bitget)],
@@ -181,7 +254,7 @@ export function createProviders(options: ProvidersOptions = {}): Map<ProviderId,
     ['hyperliquid', new HyperliquidProvider(options.hyperliquid)],
     ['biquote', new BiquoteProvider(options.biquote)],
     ['oanda', new OandaProvider({ credentials: creds('oanda'), ...options.oanda })],
-    ['tqsdk', new TqsdkProvider({ credentials: creds('tqsdk'), ...options.tqsdk })],
+    ['tqsdk', new TqsdkProvider({ credentials: creds('tqsdk'), ...tqsdkSettings(settings('tqsdk')), ...options.tqsdk })],
   ]);
 }
 
@@ -245,6 +318,14 @@ export class Market {
   /** As credenciais de uma fonte mudaram: as que estão ligadas voltam a entrar com as novas. */
   credentialsChanged(id: ProviderId): void {
     this.providers.get(id)?.credentialsChanged?.();
+  }
+
+  /**
+   * As definições de uma fonte mudaram: a fonte passa a usá-las e os gráficos abertos voltam a
+   * pedir o histórico (`onResync`). Os valores em falta ficam com o valor por omissão.
+   */
+  settingsChanged(id: ProviderId, values: unknown): void {
+    this.providers.get(id)?.settingsChanged?.(providerSettings(id, values));
   }
 
   all(): MarketProvider[] {

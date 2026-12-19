@@ -93,7 +93,9 @@
     "confirmRemove": "Delete the {{name}} key? The app will no longer be able to use it.",
     "keySaved": "Key saved.",
     "keyRemoved": "Key deleted.",
-    "keyPlaceholder": "Paste the key here"
+    "keyPlaceholder": "Paste the key here",
+    "settingsTitle": "Settings",
+    "settingSaved": "Setting saved. Charts open in the app use it when they reload."
   },
   "users": {
     "title": "Users",
@@ -195,6 +197,44 @@
       "publish": "Publishing the admin",
       "rollback": "Restoring the previous version",
       "done": "Done"
+    }
+  },
+  "providerSettings": {
+    "yahoo": {
+      "stockSession": {
+        "label": "US stock session",
+        "hint": "On intraday timeframes.",
+        "options": {
+          "rth": "Regular session only (9:30–16:00)",
+          "eth": "With pre- and post-market (4:00–20:00)"
+        }
+      },
+      "adjustment": {
+        "label": "Price adjustment",
+        "hint": "On daily and weekly bars of stocks and ETFs.",
+        "options": {
+          "splits": "Splits only (like TradingView)",
+          "all": "Splits and dividends"
+        }
+      },
+      "futuresSession": {
+        "label": "CME futures session",
+        "hint": "On intraday timeframes.",
+        "options": {
+          "eth": "Full electronic session",
+          "rth": "Regular hours only (9:30–16:15)"
+        }
+      }
+    },
+    "tqsdk": {
+      "nightSession": {
+        "label": "Night session",
+        "hint": "On intraday timeframes; daily bars are the exchange's.",
+        "options": {
+          "include": "Include (21:00 to the close)",
+          "exclude": "Day session only"
+        }
+      }
     }
   }
 }

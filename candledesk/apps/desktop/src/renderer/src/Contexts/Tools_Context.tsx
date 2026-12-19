@@ -1,15 +1,21 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
+import { alertExpired, DEFAULT_REPEAT_MINUTES } from '@candledesk/shared';
 import {
+  ALERT_LOG_KEY,
+  ALERT_LOG_MAX,
   ALERTS_KEY,
   NOTES_KEY,
   SIDEBAR_KEY,
   WATCHLISTS_KEY,
   newItemId,
+  normalizeAlertLog,
   normalizeAlerts,
   normalizeNotes,
   normalizeSidebar,
   normalizeWatchlists,
   type AlertFired,
+  type AlertLogEntry,
   type Flag,
   type Note,
   type PriceAlert,
@@ -44,10 +50,13 @@ interface ToolsApi {
   moveItem: (from: number, to: number) => void;
 
   alerts: PriceAlert[];
-  saveAlert: (alert: Omit<PriceAlert, 'id' | 'createdAt'> & { id?: string }) => void;
+  saveAlert: (alert: Omit<PriceAlert, 'id' | 'createdAt' | 'repeatMinutes'> & { id?: string; repeatMinutes?: number }) => void;
   removeAlert: (id: string) => void;
   toggleAlert: (id: string) => void;
   lastFired: (AlertFired & { alert: PriceAlert }) | null;
+  /** O registo dos alertas que dispararam, os mais recentes primeiro. */
+  alertLog: AlertLogEntry[];
+  clearAlertLog: () => void;
 
   notes: Note[];
   addNote: (note: Omit<Note, 'id' | 'createdAt'>) => void;
@@ -59,20 +68,40 @@ interface ToolsApi {
 
 const ToolsContext = createContext<ToolsApi | null>(null);
 
+/** De quanto em quanto tempo se desligam os alertas que passaram da data de expiração. */
+const EXPIRY_CHECK_MS = 30_000;
+
 export function ToolsProvider({ children }: { children: ReactNode }) {
+  const { t, i18n } = useTranslation();
   const [watchlists, setWatchlists] = useState(() => normalizeWatchlists(read(WATCHLISTS_KEY), DEFAULT_SYMBOLS));
   const [alerts, setAlerts] = useState(() => normalizeAlerts(read(ALERTS_KEY)));
   const [notes, setNotes] = useState(() => normalizeNotes(read(NOTES_KEY)));
   const [sidebar, setSidebarState] = useState(() => normalizeSidebar(read(SIDEBAR_KEY)));
   const [lastFired, setLastFired] = useState<ToolsApi['lastFired']>(null);
+  const [alertLog, setAlertLog] = useState(() => normalizeAlertLog(read(ALERT_LOG_KEY)));
 
   useEffect(() => localStorage.setItem(WATCHLISTS_KEY, JSON.stringify(watchlists)), [watchlists]);
   useEffect(() => localStorage.setItem(NOTES_KEY, JSON.stringify(notes)), [notes]);
   useEffect(() => localStorage.setItem(SIDEBAR_KEY, JSON.stringify(sidebar)), [sidebar]);
+  useEffect(() => localStorage.setItem(ALERT_LOG_KEY, JSON.stringify(alertLog)), [alertLog]);
   useEffect(() => {
     localStorage.setItem(ALERTS_KEY, JSON.stringify(alerts));
-    window.candledesk.alerts.set(alerts);
-  }, [alerts]);
+    // O texto da notificação sem mensagem, na língua da app ({{price}} fica para o processo principal).
+    window.candledesk.alerts.set(alerts, { fallback: t('tools.alerts.notifyFallback', { price: '{{price}}', interpolation: { escapeValue: false } }) });
+  }, [alerts, i18n.language]);
+
+  // Os alertas que expiram ficam desligados (o processo principal já não os avalia).
+  useEffect(() => {
+    const expire = () =>
+      setAlerts((list) => {
+        const now = Date.now();
+        if (!list.some((a) => a.active && alertExpired(a, now))) return list;
+        return list.map((a) => (a.active && alertExpired(a, now) ? { ...a, active: false } : a));
+      });
+    expire();
+    const id = window.setInterval(expire, EXPIRY_CHECK_MS);
+    return () => window.clearInterval(id);
+  }, []);
 
   useEffect(
     () =>
@@ -80,10 +109,19 @@ export function ToolsProvider({ children }: { children: ReactNode }) {
         setAlerts((list) =>
           list.map((a) => (a.id === fired.id ? { ...a, active: a.once ? false : a.active, triggeredAt: fired.at, triggeredPrice: fired.price } : a)),
         );
-        setLastFired((prev) => {
-          const alert = alerts.find((a) => a.id === fired.id);
-          return alert ? { ...fired, alert } : prev;
-        });
+        const alert = alerts.find((a) => a.id === fired.id);
+        if (!alert) return;
+        setLastFired({ ...fired, alert });
+        const entry: AlertLogEntry = {
+          alertId: alert.id,
+          symbol: alert.symbol,
+          condition: alert.condition,
+          level: alert.price,
+          price: fired.price,
+          message: alert.message,
+          at: fired.at,
+        };
+        setAlertLog((log) => [entry, ...log].slice(0, ALERT_LOG_MAX));
       }),
     [alerts],
   );
@@ -133,13 +171,23 @@ export function ToolsProvider({ children }: { children: ReactNode }) {
       saveAlert: (input) =>
         setAlerts((list) => {
           if (input.id && list.some((a) => a.id === input.id)) {
-            return list.map((a) => (a.id === input.id ? { ...a, ...input, id: a.id, triggeredAt: input.active ? undefined : a.triggeredAt } : a));
+            return list.map((a) => (a.id === input.id ? { ...a, ...input, repeatMinutes: input.repeatMinutes ?? a.repeatMinutes, id: a.id, triggeredAt: input.active ? undefined : a.triggeredAt } : a));
           }
-          return [...list, { ...input, id: newItemId(), createdAt: new Date().toISOString() }];
+          return [...list, { ...input, repeatMinutes: input.repeatMinutes ?? DEFAULT_REPEAT_MINUTES, id: newItemId(), createdAt: new Date().toISOString() }];
         }),
       removeAlert: (id) => setAlerts((list) => list.filter((a) => a.id !== id)),
-      toggleAlert: (id) => setAlerts((list) => list.map((a) => (a.id === id ? { ...a, active: !a.active, triggeredAt: a.active ? a.triggeredAt : undefined } : a))),
+      toggleAlert: (id) =>
+        setAlerts((list) =>
+          list.map((a) => {
+            if (a.id !== id) return a;
+            if (a.active) return { ...a, active: false };
+            // Reativar um alerta expirado tira-lhe a data (senão desligava-se logo outra vez).
+            return { ...a, active: true, triggeredAt: undefined, expiresAt: alertExpired(a, Date.now()) ? undefined : a.expiresAt };
+          }),
+        ),
       lastFired,
+      alertLog,
+      clearAlertLog: () => setAlertLog([]),
 
       notes,
       addNote: (note) => setNotes((list) => [{ ...note, id: newItemId(), createdAt: new Date().toISOString() }, ...list]),
@@ -148,7 +196,7 @@ export function ToolsProvider({ children }: { children: ReactNode }) {
       sidebar,
       setSidebar: (patch) => setSidebarState((s) => ({ ...s, ...patch })),
     }),
-    [watchlists, watchlist, alerts, notes, sidebar, lastFired, updateList],
+    [watchlists, watchlist, alerts, notes, sidebar, lastFired, alertLog, updateList],
   );
 
   return <ToolsContext.Provider value={api}>{children}</ToolsContext.Provider>;

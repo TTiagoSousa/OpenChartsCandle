@@ -32,6 +32,8 @@ export interface DeviceRow {
 export interface ProviderRow extends ProviderInfo {
   enabled: boolean;
   credential: CredentialInfo | null;
+  /** Os valores das definições da fonte (`ProviderInfo.settings`), com os por omissão no que falta. */
+  settingValues: Record<string, string>;
 }
 
 export interface HealthNow {
@@ -127,6 +129,8 @@ export const api = {
 
   providers: () => http.get<ProviderRow[]>('/providers'),
   setEnabled: (id: string, enabled: boolean) => http.patch(`/providers/${id}`, { enabled }),
+  setSettings: (id: string, values: Record<string, string>) =>
+    http.patch<{ id: string; settingValues: Record<string, string> }>(`/providers/${id}/settings`, { values }),
   setCredentials: (id: string, body: { key: string; secret?: string; passphrase?: string }) => http.put(`/providers/${id}/credentials`, body),
   removeCredentials: (id: string) => http.delete(`/providers/${id}/credentials`),
 

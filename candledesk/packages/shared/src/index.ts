@@ -20,3 +20,5 @@ export { BiquoteProvider, type BiquoteOptions } from './providers/biquote';
 export { OandaProvider, type OandaOptions } from './providers/oanda';
 export { TqsdkProvider, type TqsdkOptions } from './providers/tqsdk';
 export * from './providers/registry';
+export * from './providers/settings';
+export * from './alerts';
