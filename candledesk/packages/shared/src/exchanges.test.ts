@@ -513,6 +513,14 @@ describe('market: encaminhamento dos novos símbolos', () => {
         okx: { fetch: offline },
         coinbase: { fetch: offline },
         yahoo: { fetch: offline },
+        eastmoney: { fetch: offline },
+        mexc: { fetch: offline },
+        bitget: { fetch: offline },
+        bitstamp: { fetch: offline },
+        hyperliquid: { fetch: offline },
+        biquote: { fetch: offline },
+        oanda: { fetch: offline },
+        tqsdk: { fetch: offline },
       }),
     );
 
