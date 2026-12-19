@@ -35,6 +35,15 @@ describe('updates', () => {
     expect(s.target).toBe('candledesk-v0.3.0');
   });
 
+  it('hides the previous update log while a request waits', async () => {
+    writeFileSync(join(dir, 'state', 'status.json'), JSON.stringify({ state: 'success', target: 'candledesk-v0.3.0' }));
+    writeFileSync(join(dir, 'state', 'update.log'), '==> Updated to candledesk-v0.3.0.\n');
+    await writeUpdateRequest('candledesk-v0.4.1');
+    const s = await readUpdateStatus();
+    expect(s.state).toBe('queued');
+    expect(s.log).toEqual([]);
+  });
+
   it('reads the status and the log without terminal colours', async () => {
     writeFileSync(join(dir, 'state', 'status.json'), JSON.stringify({ state: 'running', step: 'build', target: 'candledesk-v0.3.0' }));
     writeFileSync(join(dir, 'state', 'update.log'), '\u001b[1;36m==>\u001b[0m Building\n\nDone\n');

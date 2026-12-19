@@ -54,7 +54,8 @@ export async function readUpdateStatus(logLines = 60): Promise<UpdateStatus> {
     .replace(ANSI, '')
     .split('\n')
     .filter((line) => line.trim());
-  status.log = logLines > 0 ? lines.slice(-logLines) : [];
+  // Em espera, o update.log ainda é o da atualização anterior: não se mostra.
+  status.log = logLines > 0 && status.state !== 'queued' ? lines.slice(-logLines) : [];
   return status;
 }
 
