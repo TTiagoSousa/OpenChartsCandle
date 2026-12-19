@@ -72,6 +72,14 @@ installed_label() { # candledesk-vX.Y.Z when HEAD is a release, else the short c
 if [ "${CANDLEDESK_STAGE:-1}" = 1 ]; then
   ensure_update_dirs
 
+  TARGET="${1:-latest}"
+  FROM_REQUEST=0
+  if [ "$TARGET" = "--from-request" ]; then
+    # Lido e apagado antes do cadeado: enquanto o ficheiro existe, a path unit volta a correr.
+    FROM_REQUEST=1
+    TARGET="$(read_update_request)"
+  fi
+
   # One update (or restore) at a time; the lock is inherited by stage 2.
   exec 9>"$STATE_DIR/.lock"
   flock -n 9 || die "Another update or restore is already running."
@@ -79,14 +87,6 @@ if [ "${CANDLEDESK_STAGE:-1}" = 1 ]; then
     STARTED_AT="$(date -Is)"; TARGET_LABEL=""
     status failed request "Invalid update request"
     die "Invalid update request (not a release)."
-  fi
-
-  TARGET="${1:-latest}"
-  FROM_REQUEST=0
-  if [ "$TARGET" = "--from-request" ]; then
-    # Lido e apagado antes do cadeado: enquanto o ficheiro existe, a path unit volta a correr.
-    FROM_REQUEST=1
-    TARGET="$(read_update_request)"
   fi
   STARTED_AT="$(date -Is)"
   TARGET_LABEL="$TARGET"
