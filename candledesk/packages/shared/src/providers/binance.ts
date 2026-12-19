@@ -300,6 +300,7 @@ export class BinanceProvider implements MarketProvider {
           provider: 'binance',
           label: 'Binance chave de API',
           status: 'unconfigured',
+          optional: true,
           latencyMs: null,
           checkedAt: new Date().toISOString(),
         });

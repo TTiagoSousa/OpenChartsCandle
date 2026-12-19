@@ -335,7 +335,7 @@ export class OkxProvider implements MarketProvider {
 
     const key = credentials?.key
       ? timedCheck({ id: 'okx.key', provider: 'okx', label: 'OKX chave de API' }, () => this.probeKey(credentials))
-      : Promise.resolve(unconfiguredCheck('okx.key', 'okx', 'OKX chave de API'));
+      : Promise.resolve(unconfiguredCheck('okx.key', 'okx', 'OKX chave de API', true));
 
     return Promise.all([rest, ws, key]);
   }

@@ -145,7 +145,7 @@ const Providers_Page = () => {
                     </button>
                   </>
                 ) : (
-                  <span className="muted">{t('providers.noKey')}</span>
+                  <span className="muted">{t(p.needsKey ? 'providers.keyRequired' : 'providers.keyOptional')}</span>
                 )}
               </div>
               <Credentials_Form key={p.credential?.updatedAt ?? 'none'} provider={p} onSaved={() => void refresh()} />

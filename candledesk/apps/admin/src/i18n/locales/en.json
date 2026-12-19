@@ -70,7 +70,8 @@
       "database": "Database",
       "memory": "Memory",
       "node": "Node"
-    }
+    },
+    "optionalKey": "Optional"
   },
   "providers": {
     "title": "Sources and API keys",
@@ -85,7 +86,8 @@
     "saved": "Saved key: {{hint}}",
     "savedAt": "updated {{time}}",
     "withSecret": "with secret",
-    "noKey": "No key saved.",
+    "keyOptional": "No key saved. Optional: market data is public and the key only checks your account.",
+    "keyRequired": "No account saved. Required: this source only serves data with your account.",
     "replace": "Replace key",
     "remove": "Delete key",
     "confirmRemove": "Delete the {{name}} key? The app will no longer be able to use it.",

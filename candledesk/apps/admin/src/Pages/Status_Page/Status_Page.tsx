@@ -64,7 +64,7 @@ const Status_Page = () => {
             <div key={c.id} className="card check">
               <div className="check-head">
                 <h3>{c.label}</h3>
-                <Status_Badge status={c.status} />
+                <Status_Badge status={c.status} optional={c.optional} />
               </div>
               <dl className="check-stats">
                 <div>

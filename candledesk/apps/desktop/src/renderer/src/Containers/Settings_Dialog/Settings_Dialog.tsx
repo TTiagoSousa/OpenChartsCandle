@@ -166,7 +166,7 @@ const Provider_Keys = ({ provider, canEncrypt, onChange }: { provider: ProviderS
                 </button>
               </>
             ) : (
-              <span className="muted">{t('settings.keys.noKey')}</span>
+              <span className="muted">{t(provider.needsKey ? 'settings.keys.keyRequired' : 'settings.keys.keyOptional')}</span>
             )}
           </div>
           {canEncrypt && (
@@ -246,7 +246,11 @@ const Status_Section = () => {
           <li key={c.id}>
             <span>{c.label}</span>
             <span className="muted">{c.latencyMs !== null ? t('settings.status.latency', { ms: c.latencyMs }) : ''}</span>
-            <span className={`badge ${tone(c.status)}`}>{t(`settings.status.statuses.${c.status}`)}</span>
+            {c.optional && c.status === 'unconfigured' ? (
+              <span className="badge off">{t('settings.status.optionalKey')}</span>
+            ) : (
+              <span className={`badge ${tone(c.status)}`}>{t(`settings.status.statuses.${c.status}`)}</span>
+            )}
             {c.error && <span className="check-error">{c.error}</span>}
           </li>
         ))}

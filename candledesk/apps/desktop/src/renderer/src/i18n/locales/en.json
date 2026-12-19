@@ -97,7 +97,8 @@
       "secret": "Secret",
       "passphrase": "Passphrase",
       "saved": "Saved key: {{hint}}",
-      "noKey": "No key.",
+      "keyOptional": "No key (optional: the data is public).",
+      "keyRequired": "No account (required: this source only serves data with your account).",
       "remove": "Delete key",
       "confirmRemove": "Delete the {{name}} key?",
       "reloadHint": "Open charts use the change after the tab is reopened."
@@ -112,7 +113,8 @@
         "key_rejected": "Key rejected",
         "unconfigured": "No key",
         "disabled": "Disabled"
-      }
+      },
+      "optionalKey": "Optional"
     },
     "appearance": {
       "theme": "Theme",

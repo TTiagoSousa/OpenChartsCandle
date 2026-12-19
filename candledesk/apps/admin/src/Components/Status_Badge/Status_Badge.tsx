@@ -10,8 +10,10 @@ export const statusTone = (status: CheckStatus | null): 'ok' | 'warn' | 'bad' | 
   return 'off';
 };
 
-const Status_Badge = ({ status }: { status: CheckStatus }) => {
+/** `optional`: uma chave que não faz falta para os dados (sem ela, a fonte funciona na mesma). */
+const Status_Badge = ({ status, optional = false }: { status: CheckStatus; optional?: boolean }) => {
   const { t } = useTranslation();
+  if (optional && status === 'unconfigured') return <span className="status-badge off">{t('status.optionalKey')}</span>;
   return <span className={`status-badge ${statusTone(status)}`}>{t(`status.statuses.${status}`)}</span>;
 };
 

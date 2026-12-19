@@ -352,7 +352,7 @@ export class BybitProvider implements MarketProvider {
 
     const key = credentials?.key
       ? timedCheck({ id: 'bybit.key', provider: 'bybit', label: 'Bybit chave de API' }, () => this.probeKey(credentials))
-      : Promise.resolve(unconfiguredCheck('bybit.key', 'bybit', 'Bybit chave de API'));
+      : Promise.resolve(unconfiguredCheck('bybit.key', 'bybit', 'Bybit chave de API', true));
 
     return Promise.all([rest, ws, key]);
   }

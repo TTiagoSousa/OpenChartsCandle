@@ -70,7 +70,8 @@
       "database": "Base de dados",
       "memory": "Memória",
       "node": "Node"
-    }
+    },
+    "optionalKey": "Opcional"
   },
   "providers": {
     "title": "Fontes e chaves de API",
@@ -85,7 +86,8 @@
     "saved": "Chave guardada: {{hint}}",
     "savedAt": "atualizada a {{time}}",
     "withSecret": "com segredo",
-    "noKey": "Sem chave guardada.",
+    "keyOptional": "Sem chave guardada. É opcional: os dados de mercado são públicos e a chave só serve para validar a tua conta.",
+    "keyRequired": "Sem conta guardada. Obrigatória: esta fonte só dá dados com a tua conta.",
     "replace": "Substituir chave",
     "remove": "Apagar chave",
     "confirmRemove": "Apagar a chave de {{name}}? A app deixa de a poder usar.",

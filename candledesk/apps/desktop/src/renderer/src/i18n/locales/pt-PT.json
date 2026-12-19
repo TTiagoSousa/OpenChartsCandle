@@ -97,7 +97,8 @@
       "secret": "Segredo",
       "passphrase": "Frase",
       "saved": "Chave guardada: {{hint}}",
-      "noKey": "Sem chave.",
+      "keyOptional": "Sem chave (opcional: os dados são públicos).",
+      "keyRequired": "Sem conta (obrigatória: esta fonte só dá dados com a tua conta).",
       "remove": "Apagar chave",
       "confirmRemove": "Apagar a chave de {{name}}?",
       "reloadHint": "Os gráficos abertos usam a fonte nova depois de reabrir o separador."
@@ -112,7 +113,8 @@
         "key_rejected": "Chave recusada",
         "unconfigured": "Sem chave",
         "disabled": "Desligada"
-      }
+      },
+      "optionalKey": "Opcional"
     },
     "appearance": {
       "theme": "Tema",

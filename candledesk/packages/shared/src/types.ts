@@ -82,6 +82,8 @@ export interface CheckResult {
   latencyMs: number | null;
   httpStatus?: number | null;
   error?: string | null;
+  /** Uma chave que não é precisa para os dados (só valida a conta): sem ela, a fonte funciona na mesma. */
+  optional?: boolean;
   checkedAt: string;
 }
 
