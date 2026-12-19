@@ -3,6 +3,37 @@
 As versões do CandleDesk (tags `candledesk-vX.Y.Z`). A secção de cada versão é usada como
 notas do release no GitHub e aparece na página Versões do admin.
 
+## 0.4.0
+
+### Mercados (as mesmas fontes do OpenBar)
+- **Ações e ETFs dos EUA**: a lista toda da Nasdaq, NYSE, Arca e Cboe (~12 000), com logótipos.
+- **Índia** (NSE, ~2 600 ações), **Coreia**, **Japão** e **Brasil** pelo Yahoo.
+- **Futuros da CME** (NQ, ES, YM, RTY, ouro, prata, cobre, petróleo, gás, cereais, obrigações,
+  moedas…), **18 pares de forex** e **19 índices** mundiais (S&P 500, Nasdaq 100, Dow, VIX, DAX,
+  FTSE 100, Nikkei 225, KOSPI, Nifty…).
+- **China e Hong Kong**: ações A de Xangai e Shenzhen, ETF, índices e ações de Hong Kong pelo
+  Eastmoney.
+- Novas corretoras: **MEXC**, **Bitget**, **Bitstamp** (histórico desde 2011) e **Hyperliquid**
+  (incluindo as ações e índices dos mercados HIP-3).
+- **Biquote**: forex, índices e matérias-primas sem chave.
+- Com conta própria: **OANDA** (token da API) e **futuros chineses** pela Shinnytech (conta 快期
+  gratuita), em Fontes de dados.
+- Os símbolos antigos do Yahoo (AAPL, ^GSPC, EURUSD=X, GC=F) continuam a funcionar nos gráficos e
+  listas guardados.
+
+### Quando uma API falha
+- Um servidor que responde "demasiados pedidos" fica em descanso (o tempo que pedir, no mínimo
+  1 minuto) em vez de continuar a ser chamado.
+- Fontes de reserva automáticas: o Sina e o Naver quando o Yahoo falha, o Tencent quando o
+  Eastmoney falha. Volta-se à principal quando recupera, e a página de estado mostra quando se
+  está a usar a reserva.
+
+### App
+- Se abrires a app enquanto ela ainda está a fechar (a guardar ou a instalar uma atualização),
+  volta a abrir no fim em vez de fechar logo.
+- Registo de diagnóstico em `%APPDATA%\CandleDesk\logs\main.log` (quando abre, fecha e porquê).
+- A pesquisa aceita o prefixo da bolsa (`HKEX:700`, `BYBIT:BTC`).
+
 ## 0.3.0
 
 ### Servidor
