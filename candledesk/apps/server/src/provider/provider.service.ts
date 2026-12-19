@@ -1,5 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { createHmac } from 'crypto';
+import { homedir } from 'os';
+import { join } from 'path';
 import {
   Market,
   PROVIDERS,
@@ -13,6 +15,7 @@ import {
 import { PrismaService } from 'src/prisma/prisma.service';
 import { decryptToken, encryptToken } from 'src/utils/crypto/token-cipher';
 import { CredentialsDto } from './dto/provider.dto';
+import { fileListCache } from './list-cache';
 
 const hint = (key: string) => (key.length <= 4 ? '••••' : `••••${key.slice(-4)}`);
 
@@ -32,6 +35,8 @@ export class ProviderService implements OnModuleInit, OnModuleDestroy {
       createProviders({
         binance: { sign: async (secret, payload) => createHmac('sha256', secret).update(payload).digest('hex') },
         credentials: (id) => this.keyed.get(id) ?? null,
+        // As listas lentas (Eastmoney) entre arranques: na instalação, em /var/lib/candledesk/.cache.
+        listCache: fileListCache(process.env.CANDLEDESK_CACHE_DIR || join(homedir(), '.cache', 'candledesk')),
       }),
       (id) => this.isEnabled(id),
     );

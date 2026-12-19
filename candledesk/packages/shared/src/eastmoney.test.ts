@@ -200,6 +200,36 @@ describe('a lista completa (clist)', () => {
     const p = new EastmoneyProvider({ gapMs: 0, fetch: router({ 'push2.eastmoney.com': fail }) });
     expect(await p.symbols()).toBe(EASTMONEY_SYMBOLS);
   });
+
+  it('guarda a lista e no arranque seguinte começa com ela, sem esperar pelo Eastmoney', async () => {
+    const store = new Map<string, { at: number; data: unknown }>();
+    const cache = {
+      read: async (k: string) => store.get(k) ?? null,
+      write: async (k: string, data: unknown, at: number) => void store.set(k, { at, data: JSON.parse(JSON.stringify(data)) }),
+    };
+    const page = [{ f1: 2, f2: 1516.44, f12: '600519', f13: 1, f14: 'XD贵州茅' }];
+    const calls: { url: string }[] = [];
+    const ok = router({ 'push2.eastmoney.com/api/qt/clist/get': () => ({ data: { total: 1, diff: page } }) }, calls);
+    const first = new EastmoneyProvider({ gapMs: 0, listPageDelayMs: 0, fetch: ok, listCache: cache });
+    await first.symbols();
+    await tick();
+    expect(store.has('eastmoney-ashares')).toBe(true);
+
+    // Novo arranque, com a lista guardada há 1 h (dentro das 6 h): as ações A não se pedem outra
+    // vez (as partes que não ficaram guardadas pedem-se em fundo).
+    for (const v of store.values()) v.at = Date.now() - 3600_000;
+    calls.length = 0;
+    const second = new EastmoneyProvider({ gapMs: 0, fetch: router({ 'push2.eastmoney.com': fail }, calls), listCache: cache });
+    const list = await second.symbols();
+    expect(list.find((s) => s.symbol === 'SSE:600519')).toMatchObject({ name: 'Kweichow Moutai' });
+    expect(calls.filter((c) => decodeURIComponent(c.url).includes('m:0+t:6'))).toHaveLength(0);
+  });
+
+  it('uma cache estragada é ignorada', async () => {
+    const cache = { read: async () => ({ at: Date.now(), data: [{ nada: 1 }, 'x'] }), write: async () => {} };
+    const p = new EastmoneyProvider({ gapMs: 0, fetch: router({ 'push2.eastmoney.com': fail }), listCache: cache });
+    expect((await p.symbols()).length).toBe(EASTMONEY_SYMBOLS.length);
+  });
 });
 
 describe('reserva do Tencent', () => {

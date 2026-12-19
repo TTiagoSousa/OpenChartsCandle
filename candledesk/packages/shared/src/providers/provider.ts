@@ -32,6 +32,15 @@ export interface MarketProvider {
   close?(): void;
 }
 
+/**
+ * Uma cache persistente para listas que demoram a carregar (a do Eastmoney leva minutos): o
+ * servidor e a app guardam-nas em disco e a fonte começa com a última boa ao arrancar.
+ */
+export interface ListCache {
+  read(key: string): Promise<{ at: number; data: unknown } | null>;
+  write(key: string, data: unknown, at: number): Promise<void>;
+}
+
 export const PROBE_TIMEOUT_MS = 8000;
 
 /** Mede o tempo de uma verificação e transforma erros em `offline`. */
@@ -135,8 +144,8 @@ export async function signAs(sign: Signer, secret: string, payload: string, enco
 }
 
 /** Uma verificação que não se fez por faltar a chave. */
-export function unconfiguredCheck(id: string, provider: CheckResult['provider'], label: string): CheckResult {
-  return { id, provider, label, status: 'unconfigured', latencyMs: null, checkedAt: new Date().toISOString() };
+export function unconfiguredCheck(id: string, provider: CheckResult['provider'], label: string, optional = false): CheckResult {
+  return { id, provider, label, status: 'unconfigured', latencyMs: null, ...(optional && { optional }), checkedAt: new Date().toISOString() };
 }
 
 /** Quantas casas decimais tem um passo de preço ("0.00001" → 5). */

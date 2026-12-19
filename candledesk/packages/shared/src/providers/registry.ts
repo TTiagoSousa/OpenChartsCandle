@@ -3,7 +3,7 @@ import { BinanceProvider, type BinanceOptions } from './binance';
 import { BybitProvider, type BybitOptions } from './bybit';
 import { CoinbaseProvider, type CoinbaseOptions } from './coinbase';
 import { OkxProvider, type OkxOptions } from './okx';
-import type { MarketProvider } from './provider';
+import type { ListCache, MarketProvider } from './provider';
 import { SimulatorProvider, type SimulatorOptions } from './simulator';
 import { YahooProvider, type YahooOptions } from './yahoo';
 import { EastmoneyProvider, type EastmoneyOptions } from './eastmoney';
@@ -161,6 +161,8 @@ export interface ProvidersOptions {
   tqsdk?: TqsdkOptions;
   /** As credenciais guardadas de cada fonte (as fontes que precisam delas leem-nas quando ligam). */
   credentials?: (id: ProviderId) => Credentials | null;
+  /** Onde as fontes guardam as listas lentas entre arranques (o servidor e a app usam o disco). */
+  listCache?: ListCache;
 }
 
 export function createProviders(options: ProvidersOptions = {}): Map<ProviderId, MarketProvider> {
@@ -172,7 +174,7 @@ export function createProviders(options: ProvidersOptions = {}): Map<ProviderId,
     ['okx', new OkxProvider({ sign: options.binance?.sign, ...options.okx })],
     ['coinbase', new CoinbaseProvider(options.coinbase)],
     ['yahoo', new YahooProvider(options.yahoo)],
-    ['eastmoney', new EastmoneyProvider(options.eastmoney)],
+    ['eastmoney', new EastmoneyProvider({ listCache: options.listCache, ...options.eastmoney })],
     ['mexc', new MexcProvider(options.mexc)],
     ['bitget', new BitgetProvider(options.bitget)],
     ['bitstamp', new BitstampProvider(options.bitstamp)],

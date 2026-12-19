@@ -16,7 +16,7 @@ import {
   type CnInstrument,
 } from './cn-markets';
 import { BROWSER_UA, Failover, HttpError, requestJson, type FetchFn } from './http';
-import { delay, PROBE_TIMEOUT_MS, timedCheck, timeoutSignal, type MarketProvider } from './provider';
+import { delay, PROBE_TIMEOUT_MS, timedCheck, timeoutSignal, type ListCache, type MarketProvider } from './provider';
 import { TencentSource } from './tencent';
 
 /**
@@ -250,6 +250,8 @@ export interface EastmoneyOptions {
   listTtlMs?: number;
   /** Espera entre páginas da lista, em ms. */
   listPageDelayMs?: number;
+  /** Onde guardar a lista entre arranques (sem isto, cada arranque volta a pedi-la toda). */
+  listCache?: ListCache;
 }
 
 interface PartState {
@@ -285,6 +287,8 @@ export class EastmoneyProvider implements MarketProvider {
     hk: { list: null, loadedAt: -Infinity },
   };
   private listFailedAt = -Infinity;
+  private listCache: ListCache | null;
+  private cacheRead: Promise<void> | null = null;
   private listPending: Promise<void> | null = null;
   private listAbort: AbortController | null = null;
   private lookups = new Map<string, MarketSymbol>();
@@ -311,6 +315,27 @@ export class EastmoneyProvider implements MarketProvider {
     this.failover = { quotes: new Failover<Source>(['eastmoney', 'tencent'], cooldown), bars: new Failover<Source>(['eastmoney', 'tencent'], cooldown) };
     this.fixedList = options.symbols ?? null;
     this.list = this.fixedList ?? EASTMONEY_SYMBOLS;
+    this.listCache = options.listCache ?? null;
+  }
+
+  /** As partes guardadas no último arranque (só as que têm a forma certa). */
+  private readCache(): Promise<void> {
+    const cache = this.listCache;
+    if (!cache) return Promise.resolve();
+    this.cacheRead ??= (async () => {
+      for (const part of Object.keys(this.parts) as ListPart[]) {
+        try {
+          const hit = await cache.read(`eastmoney-${part}`);
+          if (!hit || !Array.isArray(hit.data) || !hit.data.length || !Number.isFinite(hit.at)) continue;
+          const list = (hit.data as MarketSymbol[]).filter((s) => s && typeof s.symbol === 'string' && cnInstrument(s.symbol));
+          if (list.length && this.parts[part].loadedAt === -Infinity) this.parts[part] = { list, loadedAt: Math.min(hit.at, this.now()) };
+        } catch {
+          // cache estragada: pede-se a lista outra vez
+        }
+      }
+      this.rebuildList();
+    })();
+    return this.cacheRead;
   }
 
   owns(symbol: string): boolean {
@@ -345,6 +370,7 @@ export class EastmoneyProvider implements MarketProvider {
    */
   async symbols(): Promise<MarketSymbol[]> {
     if (this.fixedList) return this.fixedList;
+    await this.readCache();
     const first = this.parts.ashares.loadedAt === -Infinity && this.listFailedAt === -Infinity && !this.listPending;
     const pending = this.refreshList();
     if (first && pending) {
@@ -373,6 +399,7 @@ export class EastmoneyProvider implements MarketProvider {
           if (!list.length) throw new Error('Lista vazia');
           this.parts[part] = { list, loadedAt: this.now() };
           this.rebuildList();
+          void this.listCache?.write(`eastmoney-${part}`, list, this.parts[part].loadedAt).catch(() => {});
         } catch {
           if (abort.signal.aborted) break;
           this.listFailedAt = this.now();

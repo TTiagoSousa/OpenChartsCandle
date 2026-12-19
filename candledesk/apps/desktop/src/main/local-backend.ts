@@ -1,8 +1,11 @@
 import { createHmac } from 'node:crypto';
+import { join } from 'node:path';
+import { app } from 'electron';
 import { createProviders, Market, PROVIDERS, type BarsQuery, type CheckResult, type ProviderId, type StreamEvent } from '@candledesk/shared';
 import type { StoreChanges } from '../preload/api';
 import type { Backend } from './backend';
 import { config } from './config';
+import { fileListCache } from './list-cache';
 import { FileStore, storeFile } from './store';
 
 const sign = async (secret: string, payload: string): Promise<string> => createHmac('sha256', secret).update(payload).digest('hex');
@@ -10,7 +13,14 @@ const sign = async (secret: string, payload: string): Promise<string> => createH
 /** As fontes correm neste computador, com as chaves guardadas no Windows. */
 export class LocalBackend implements Backend {
   readonly kind = 'local' as const;
-  private market = new Market(createProviders({ binance: { sign }, credentials: (id) => config().credentials(id) }), (id) => config().isEnabled(id));
+  private market = new Market(
+    createProviders({
+      binance: { sign },
+      credentials: (id) => config().credentials(id),
+      listCache: fileListCache(join(app.getPath('userData'), 'cache')),
+    }),
+    (id) => config().isEnabled(id),
+  );
   private store = new FileStore(storeFile('store.json'));
 
   /** As credenciais de uma fonte mudaram (OANDA, Shinnytech): volta a entrar com as novas. */
