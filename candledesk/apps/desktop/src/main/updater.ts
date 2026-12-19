@@ -1,6 +1,7 @@
 import { app, type BrowserWindow } from 'electron';
 import { autoUpdater } from 'electron-updater';
 import type { UpdateState } from '../preload/api';
+import { log } from './log';
 
 /**
  * Atualizações automáticas (electron-updater, instalador NSIS). As versões ficam no release
@@ -37,8 +38,14 @@ export class Updater {
     autoUpdater.on('update-not-available', () => this.set({ status: 'latest', checkedAt: Date.now(), progress: null }));
     autoUpdater.on('update-available', (info) => this.set({ status: 'downloading', version: info.version, progress: 0, checkedAt: Date.now() }));
     autoUpdater.on('download-progress', (p) => this.set({ status: 'downloading', progress: Math.round(p.percent) }));
-    autoUpdater.on('update-downloaded', (info) => this.set({ status: 'ready', version: info.version, progress: 100 }));
-    autoUpdater.on('error', (err) => this.set({ status: 'error', error: friendly(err), checkedAt: Date.now() }));
+    autoUpdater.on('update-downloaded', (info) => {
+      log(`atualização ${info.version} descarregada: instala ao fechar`);
+      this.set({ status: 'ready', version: info.version, progress: 100 });
+    });
+    autoUpdater.on('error', (err) => {
+      log('erro nas atualizações', friendly(err));
+      this.set({ status: 'error', error: friendly(err), checkedAt: Date.now() });
+    });
 
     // Espera um pouco: o arranque da app tem prioridade.
     setTimeout(() => void this.check(), 15_000);
@@ -58,7 +65,14 @@ export class Updater {
 
   /** Fecha a app, instala a versão descarregada e volta a abrir. */
   install(): void {
-    if (this.state.status === 'ready') setImmediate(() => autoUpdater.quitAndInstall(false, true));
+    if (this.state.status !== 'ready') return;
+    log(`a instalar ${this.state.version} e a reiniciar`);
+    setImmediate(() => autoUpdater.quitAndInstall(false, true));
+  }
+
+  /** Instala em silêncio a versão descarregada e volta a abrir a app (quando já está a fechar). */
+  installAndRelaunch(): void {
+    if (this.state.status === 'ready') autoUpdater.quitAndInstall(true, true);
   }
 
   stop(): void {

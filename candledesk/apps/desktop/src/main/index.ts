@@ -1,6 +1,7 @@
 import { app, BrowserWindow, ipcMain, Menu, screen, shell, type WebContents } from 'electron';
 import { createHash } from 'node:crypto';
 import { hostname } from 'node:os';
+import { setDefaultAutoSelectFamilyAttemptTimeout } from 'node:net';
 import { join } from 'node:path';
 import { isProviderId, PROVIDERS, type BarsQuery, type Credentials, type ProviderId, type StreamEvent } from '@candledesk/shared';
 import { IPC, type ConnectionInfo, type ProviderState, type StoreChanges } from '../preload/api';
@@ -10,7 +11,12 @@ import { config, encryptionAvailable } from './config';
 import { LocalBackend } from './local-backend';
 import { apiRequest, findApiBase, ServerBackend, type ServerStatus } from './server-backend';
 import { Updater } from './updater';
+import { log } from './log';
 import { checkChanges } from './store';
+
+// Alguns servidores de mercado (Eastmoney na China) demoram mais de 250 ms a aceitar a ligação, o
+// tempo que o Node dá a cada endereço por omissão: sem isto metade dos pedidos falhava.
+setDefaultAutoSelectFamilyAttemptTimeout(1000);
 
 let win: BrowserWindow | null = null;
 const updater = new Updater(() => win, IPC.updateChanged);
@@ -147,10 +153,16 @@ function registerIpc(): void {
     return id;
   };
   ipcMain.handle(IPC.setEnabled, (_e, id: unknown, enabled: boolean) => config().setEnabled(providerId(id), enabled === true));
-  ipcMain.handle(IPC.setCredentials, (_e, id: unknown, c: Credentials) =>
-    config().setCredentials(providerId(id), { key: str(c?.key, 512), secret: str(c?.secret, 512) || undefined, passphrase: str(c?.passphrase, 512) || undefined }),
-  );
-  ipcMain.handle(IPC.removeCredentials, (_e, id: unknown) => config().removeCredentials(providerId(id)));
+  ipcMain.handle(IPC.setCredentials, (_e, id: unknown, c: Credentials) => {
+    const pid = providerId(id);
+    config().setCredentials(pid, { key: str(c?.key, 512), secret: str(c?.secret, 512) || undefined, passphrase: str(c?.passphrase, 512) || undefined });
+    if (backend instanceof LocalBackend) backend.credentialsChanged(pid);
+  });
+  ipcMain.handle(IPC.removeCredentials, (_e, id: unknown) => {
+    const pid = providerId(id);
+    config().removeCredentials(pid);
+    if (backend instanceof LocalBackend) backend.credentialsChanged(pid);
+  });
   ipcMain.on(IPC.titleBar, (_e, colors: { color?: unknown; symbolColor?: unknown }) => {
     const hex = (v: unknown) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : undefined);
     const color = hex(colors?.color);
@@ -224,12 +236,34 @@ function createWindow(): void {
   else void win.loadFile(join(__dirname, '../renderer/index.html'));
 }
 
+process.on('uncaughtException', (err) => log('erro não apanhado', err));
+process.on('unhandledRejection', (err) => log('promessa rejeitada', err));
+
 if (!app.requestSingleInstanceLock()) {
+  // Já há uma CandleDesk aberta (ou a fechar): ela recebe o pedido em 'second-instance'.
+  log(`outra instância já está aberta; esta fecha (v${app.getVersion()})`);
   app.quit();
 } else {
+  log(`arranque v${app.getVersion()}${app.isPackaged ? '' : ' (desenvolvimento)'}`);
+  let quitting = false;
+  /** Abriram a app enquanto fechava: no fim, volta a abrir (e instala a atualização, se houver). */
+  let reopen: 'plain' | 'update' | null = null;
+
   app.on('second-instance', () => {
-    if (win?.isMinimized()) win.restore();
-    win?.focus();
+    if (quitting) {
+      // Abriram a app enquanto esta ainda estava a fechar (a guardar no servidor ou a instalar
+      // uma atualização). Sem isto, a nova fechava logo e a app parecia "abrir e fechar sozinha":
+      // assim volta a abrir assim que esta acabar de fechar.
+      // Com uma atualização pronta, instala-a e abre a versão nova; senão só volta a abrir.
+      // Faz-se no fim do fecho (depois de guardar o que falta no servidor).
+      reopen = updater.current.status === 'ready' ? 'update' : 'plain';
+      log(`aberta outra vez enquanto fechava: ${reopen === 'update' ? 'instala a atualização e ' : ''}volta a abrir no fim`);
+      return;
+    }
+    if (!win || win.isDestroyed()) return createWindow();
+    if (win.isMinimized()) win.restore();
+    win.show();
+    win.focus();
   });
 
   app.setAppUserModelId('io.github.ttiagosousa.candledesk');
@@ -242,16 +276,33 @@ if (!app.requestSingleInstanceLock()) {
     updater.start();
   });
 
-  let quitting = false;
+  app.on('render-process-gone', (_e, contents, details) => {
+    log('a janela foi abaixo', details);
+    // Recarrega em vez de deixar a janela em branco (menos se foi a própria app a fechar).
+    if (!quitting && details.reason !== 'clean-exit' && !contents.isDestroyed()) setTimeout(() => contents.isDestroyed() || contents.reload(), 1000);
+  });
+  app.on('child-process-gone', (_e, details) => {
+    if (details.reason !== 'clean-exit') log('um processo auxiliar foi abaixo', details);
+  });
+
   app.on('before-quit', (e) => {
     if (quitting) return;
     e.preventDefault();
     quitting = true;
+    log('a fechar');
     unsubscribeAll();
     alerts.stop();
     updater.stop();
-    void backend.close().finally(() => app.quit());
+    void backend.close().finally(() => {
+      log('fechada');
+      if (reopen === 'update') return updater.installAndRelaunch();
+      if (reopen === 'plain') app.relaunch();
+      app.quit();
+    });
   });
 
-  app.on('window-all-closed', () => app.quit());
+  app.on('window-all-closed', () => {
+    log('janela fechada');
+    app.quit();
+  });
 }
