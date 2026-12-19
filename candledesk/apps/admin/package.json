@@ -1,6 +1,6 @@
 {
   "name": "@candledesk/admin",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "private": true,
   "type": "module",
   "description": "A página de administração do servidor CandleDesk: estado das APIs, chaves, fontes, utilizadores, dispositivos e perfis.",

@@ -3,6 +3,22 @@
 As versões do CandleDesk (tags `candledesk-vX.Y.Z`). A secção de cada versão é usada como
 notas do release no GitHub e aparece na página Versões do admin.
 
+## 0.4.2
+
+### Servidor
+- O botão **Atualizar** da página Versões volta a funcionar (o script da 0.3.0 parava logo no
+  arranque). Enquanto a atualização está em espera, a página já não mostra o log da anterior.
+- A lista do Eastmoney (China e Hong Kong) fica guardada em disco: depois de reiniciar, está
+  disponível logo, em vez de demorar minutos.
+- Dependências de build atualizadas (tar, semver, glob, minimatch, effect): sem vulnerabilidades
+  altas ou críticas.
+
+### App e admin
+- As chaves de API das corretoras aparecem como **opcionais** (os dados são públicos); a OANDA e
+  a Shinnytech, que só dão dados com conta, como **obrigatórias**.
+- Futuros chineses com o nome em inglês ao lado do chinês (Gold 黄金, Iron Ore 铁矿石…).
+- A app também guarda a lista do Eastmoney entre arranques (no modo local).
+
 ## 0.4.1
 
 A 0.4.0 não chegou a ser publicada (falhou nos testes da CI); estas são as novidades das duas.
