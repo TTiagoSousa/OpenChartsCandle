@@ -3,6 +3,30 @@
 As versões do CandleDesk (tags `candledesk-vX.Y.Z`). A secção de cada versão é usada como
 notas do release no GitHub e aparece na página Versões do admin.
 
+## 0.5.0
+
+### Novos painéis (barra da direita)
+- **Derivados**: funding atual (anualizado, com contagem até ao próximo) e o seu histórico,
+  posições em aberto (open interest) com histórico, e liquidações em tempo real para os
+  perpétuos da Binance, Bybit, OKX, Bitget, MEXC e Hyperliquid (histórico do OI e liquidações
+  na Binance, Bybit e OKX).
+- **Livro de ordens** (L2) em tempo real da Binance (à vista e perpétuos), Bybit, OKX e
+  Coinbase: escada com barras de tamanho, spread, preço médio e agrupamento de preços.
+- **Opções (Deribit)** de BTC e ETH: posições em aberto por strike (calls e puts), sorriso da
+  volatilidade implícita, dor máxima (max pain) e rácio put/call por vencimento.
+
+### Alertas
+- Disparam uma vez ou sempre (com um intervalo mínimo), podem ter data de fim e ficam num
+  **registo de alertas**. Clicar na notificação do Windows abre o símbolo.
+
+### Definições por fonte
+- **Yahoo**: sessão das ações (só a normal, ou com pré e pós-mercado), ajuste dos preços e
+  sessão dos futuros. **Futuros chineses**: com ou sem a sessão noturna. Na app (modo local)
+  em Definições → Fontes; no servidor, no admin → Fontes de dados.
+
+### Outros
+- Ligação em tempo real à OKX pela porta 443 (a OKX vai desligar a 8443).
+
 ## 0.4.2
 
 ### Servidor
