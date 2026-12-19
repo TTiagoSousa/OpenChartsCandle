@@ -1,3 +1,4 @@
+import { BitgetDerivatives, type DerivativesSource } from './derivatives';
 import type { Bar, BarsBlock, BarsQuery, CheckResult, MarketSymbol, Quote } from '../types';
 import { pairSymbol, sortPairs, SymbolCatalog, type CatalogOptions } from './catalog';
 import { requestJson } from './http';
@@ -134,6 +135,8 @@ export class BitgetProvider implements MarketProvider {
   private catalog: SymbolCatalog;
   private fetchFn: typeof fetch;
   private WS: typeof WebSocket;
+  /** Funding, posições em aberto e liquidações dos perpétuos. */
+  readonly derivatives: DerivativesSource;
   private now: () => number;
   private pageDelay: number;
 
@@ -150,6 +153,7 @@ export class BitgetProvider implements MarketProvider {
     );
     this.fetchFn = options.fetch ?? ((...args) => fetch(...args));
     this.WS = options.WebSocket ?? WebSocket;
+    this.derivatives = new BitgetDerivatives({ fetch: this.fetchFn, WebSocket: this.WS });
     this.now = options.now ?? Date.now;
     this.pageDelay = options.pageDelayMs ?? PAGE_DELAY_MS;
   }

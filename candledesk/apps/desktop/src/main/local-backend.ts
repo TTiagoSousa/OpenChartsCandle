@@ -1,7 +1,18 @@
 import { createHmac } from 'node:crypto';
 import { join } from 'node:path';
 import { app } from 'electron';
-import { createProviders, Market, PROVIDERS, type BarsQuery, type CheckResult, type ProviderId, type StreamEvent } from '@candledesk/shared';
+import {
+  createProviders,
+  DerivativesHub,
+  Market,
+  PROVIDERS,
+  type BarsQuery,
+  type CheckResult,
+  type DerivativesEvent,
+  type OpenInterestPeriod,
+  type ProviderId,
+  type StreamEvent,
+} from '@candledesk/shared';
 import type { StoreChanges } from '../preload/api';
 import type { Backend } from './backend';
 import { config } from './config';
@@ -23,6 +34,7 @@ export class LocalBackend implements Backend {
     (id) => config().isEnabled(id),
   );
   private store = new FileStore(storeFile('store.json'));
+  private derivs = new DerivativesHub(this.market);
 
   /** As credenciais de uma fonte mudaram (OANDA, Shinnytech): volta a entrar com as novas. */
   credentialsChanged(id: ProviderId) {
@@ -88,6 +100,22 @@ export class LocalBackend implements Backend {
     };
   }
 
+  derivatives(symbol: string) {
+    return this.derivs.snapshot(symbol);
+  }
+
+  fundingHistory(symbol: string, limit: number) {
+    return this.derivs.fundingHistory(symbol, limit);
+  }
+
+  openInterestHistory(symbol: string, period: OpenInterestPeriod, limit: number) {
+    return this.derivs.openInterestHistory(symbol, period, limit);
+  }
+
+  subscribeLiquidations(symbol: string, emit: (event: DerivativesEvent) => void): () => void {
+    return this.derivs.subscribeLiquidations(symbol, (liquidation) => emit({ type: 'liquidation', liquidation }));
+  }
+
   async storeAll() {
     return this.store.all();
   }
@@ -114,6 +142,7 @@ export class LocalBackend implements Backend {
 
   async close(): Promise<void> {
     this.store.flush();
+    this.derivs.close();
     this.market.close();
   }
 }

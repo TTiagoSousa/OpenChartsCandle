@@ -1,4 +1,15 @@
-import type { BarsBlock, BarsQuery, CheckResult, MarketSymbol, StreamEvent } from '@candledesk/shared';
+import type {
+  BarsBlock,
+  BarsQuery,
+  CheckResult,
+  DerivativesEvent,
+  DerivativesSnapshot,
+  FundingPoint,
+  MarketSymbol,
+  OpenInterestPeriod,
+  OpenInterestPoint,
+  StreamEvent,
+} from '@candledesk/shared';
 import type { StoreChanges } from '../preload/api';
 import type { Backend } from './backend';
 import { FileStore, storeFile } from './store';
@@ -78,7 +89,14 @@ export async function findApiBase(url: string): Promise<string> {
  * Volta a ligar sozinho, cada vez mais devagar, e avisa com `resync` para o gráfico
  * recuperar as velas que perdeu.
  */
-function openStream(url: string, token: () => string | null, emit: (event: StreamEvent) => void, onStatus: (s: ServerStatus) => void): () => void {
+function openStream<E extends { type: string } = StreamEvent>(
+  url: string,
+  token: () => string | null,
+  emit: (event: E) => void,
+  onStatus: (s: ServerStatus) => void,
+  /** Os tipos de evento que passam (os outros, como ping e error, ficam). */
+  accept: readonly string[] = ['bar', 'quote', 'resync'],
+): () => void {
   let closed = false;
   let controller: AbortController | null = null;
   let attempt = 0;
@@ -93,7 +111,7 @@ function openStream(url: string, token: () => string | null, emit: (event: Strea
       const res = await fetch(url, { headers: { accept: 'text/event-stream', authorization: `Bearer ${t}` }, signal: controller.signal });
       if (res.status === 401) return onStatus('expired');
       if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
-      if (attempt > 0) emit({ type: 'resync' });
+      if (attempt > 0 && accept.includes('resync')) emit({ type: 'resync' } as E);
       attempt = 0;
       onStatus('online');
       const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -113,8 +131,8 @@ function openStream(url: string, token: () => string | null, emit: (event: Strea
             .join('\n');
           if (!data) continue;
           try {
-            const event = JSON.parse(data) as StreamEvent | { type: 'ping' | 'error' };
-            if (event.type === 'bar' || event.type === 'quote' || event.type === 'resync') emit(event);
+            const event = JSON.parse(data) as E | { type: 'ping' | 'error' };
+            if (accept.includes(event.type)) emit(event as E);
           } catch {
             /* bloco estragado */
           }
@@ -204,6 +222,24 @@ export class ServerBackend implements Backend {
     if (!symbols.length) return () => {};
     const params = new URLSearchParams({ symbols: symbols.join(',') });
     return openStream(`${this.apiBase}/market/quotes?${params}`, this.token, emit, (s) => this.setStatus(s));
+  }
+
+  derivatives(symbol: string) {
+    return this.request<DerivativesSnapshot>(`/market/derivatives?${new URLSearchParams({ symbol })}`);
+  }
+
+  fundingHistory(symbol: string, limit: number) {
+    return this.request<FundingPoint[]>(`/market/derivatives/funding-history?${new URLSearchParams({ symbol, limit: String(limit) })}`);
+  }
+
+  openInterestHistory(symbol: string, period: OpenInterestPeriod, limit: number) {
+    const params = new URLSearchParams({ symbol, period, limit: String(limit) });
+    return this.request<OpenInterestPoint[]>(`/market/derivatives/open-interest-history?${params}`);
+  }
+
+  subscribeLiquidations(symbol: string, emit: (event: DerivativesEvent) => void): () => void {
+    const params = new URLSearchParams({ symbol });
+    return openStream<DerivativesEvent>(`${this.apiBase}/market/derivatives/liquidations?${params}`, this.token, emit, (s) => this.setStatus(s), ['liquidation']);
   }
 
   /** Do servidor, com o que ainda está na fila por cima; sem rede, a última cópia. */

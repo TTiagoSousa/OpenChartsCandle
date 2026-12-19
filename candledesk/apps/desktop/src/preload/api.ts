@@ -11,6 +11,7 @@ import type {
   ProviderSettingValues,
   StreamEvent,
 } from '@candledesk/shared';
+import type { DerivativesEvent, DerivativesSnapshot, FundingPoint, OpenInterestPeriod, OpenInterestPoint } from '@candledesk/shared';
 
 /** Os nomes dos canais IPC entre a janela e o processo principal. */
 export const IPC = {
@@ -43,6 +44,10 @@ export const IPC = {
   updateCheck: 'update:check',
   updateInstall: 'update:install',
   updateChanged: 'update:changed',
+  derivatives: 'derivs:snapshot',
+  fundingHistory: 'derivs:funding-history',
+  openInterestHistory: 'derivs:oi-history',
+  liquidations: 'derivs:liquidations',
 } as const;
 
 export type ConnectionMode = 'local' | 'server';
@@ -89,6 +94,15 @@ export interface DesktopApi {
     quotes(subId: string, symbols: string[]): Promise<void>;
     unsubscribe(subId: string): Promise<void>;
     onEvent(handler: (subId: string, event: StreamEvent) => void): () => void;
+  };
+  /** Funding, posições em aberto e liquidações dos perpétuos (painel Derivados). */
+  derivatives: {
+    snapshot(symbol: string): Promise<DerivativesSnapshot>;
+    fundingHistory(symbol: string, limit: number): Promise<FundingPoint[]>;
+    openInterestHistory(symbol: string, period: OpenInterestPeriod, limit: number): Promise<OpenInterestPoint[]>;
+    /** Liquidações em tempo real: chegam por `onEvent`; fecha-se com `market.unsubscribe(subId)`. */
+    liquidations(subId: string, symbol: string): Promise<void>;
+    onEvent(handler: (subId: string, event: DerivativesEvent) => void): () => void;
   };
   store: {
     all(): Promise<Record<string, unknown>>;

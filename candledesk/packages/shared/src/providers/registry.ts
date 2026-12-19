@@ -4,6 +4,7 @@ import { BybitProvider, type BybitOptions } from './bybit';
 import { CoinbaseProvider, type CoinbaseOptions } from './coinbase';
 import { OkxProvider, type OkxOptions } from './okx';
 import type { ListCache, MarketProvider } from './provider';
+import { isPerpetual, type DerivativesSource } from './derivatives';
 import { SimulatorProvider, type SimulatorOptions } from './simulator';
 import { YahooProvider, type YahooOptions } from './yahoo';
 import { EastmoneyProvider, type EastmoneyOptions } from './eastmoney';
@@ -309,6 +310,16 @@ export class Market {
     const provider = this.providers.get(id);
     if (!provider) throw new Error(`Fonte em falta: ${id}`);
     return provider;
+  }
+
+  /**
+   * A fonte de funding, posições em aberto e liquidações de um perpétuo; null se não for um
+   * perpétuo ou se a bolsa dele não tiver estes dados (ex.: Bitstamp).
+   */
+  async derivativesFor(symbol: string): Promise<{ provider: ProviderId; source: DerivativesSource } | null> {
+    if (!isPerpetual(symbol)) return null;
+    const provider = await this.providerFor(symbol);
+    return provider.derivatives ? { provider: provider.id, source: provider.derivatives } : null;
   }
 
   provider(id: ProviderId): MarketProvider | undefined {

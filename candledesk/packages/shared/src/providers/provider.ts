@@ -1,4 +1,5 @@
 import type { Bar, BarsBlock, BarsQuery, CheckResult, Credentials, MarketSymbol, ProviderId, Quote } from '../types';
+import type { DerivativesSource } from './derivatives';
 
 /**
  * Uma fonte de mercado. O servidor e a app (no modo local) usam as mesmas: o servidor serve-as
@@ -33,6 +34,8 @@ export interface MarketProvider {
    * as velas que tinha feito com as antigas e avisa os gráficos abertos com `onResync`.
    */
   settingsChanged?(values: Record<string, string>): void;
+  /** Funding, posições em aberto e liquidações dos perpétuos (só nas bolsas que os têm). */
+  readonly derivatives?: DerivativesSource;
   /** Liberta ligações e temporizadores. */
   close?(): void;
 }

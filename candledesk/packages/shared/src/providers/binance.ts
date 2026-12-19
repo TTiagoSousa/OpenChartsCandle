@@ -1,3 +1,4 @@
+import { BinanceDerivatives, type DerivativesSource } from './derivatives';
 import type { Bar, BarsBlock, BarsQuery, CheckResult, Credentials, MarketSymbol, Quote } from '../types';
 import { pairSymbol, sortPairs, SymbolCatalog, type CatalogOptions } from './catalog';
 import { decimalsOf, PROBE_TIMEOUT_MS, timedCheck, timeoutSignal, type MarketProvider, type Signer } from './provider';
@@ -106,6 +107,8 @@ export class BinanceProvider implements MarketProvider {
   private catalog: SymbolCatalog;
   private fetchFn: typeof fetch;
   private WS: typeof WebSocket;
+  /** Funding, posições em aberto e liquidações dos perpétuos. */
+  readonly derivatives: DerivativesSource;
   private sign?: BinanceOptions['sign'];
   /** O host que respondeu da última vez: os pedidos seguintes começam por ele. */
   private restIndex = 0;
@@ -114,6 +117,7 @@ export class BinanceProvider implements MarketProvider {
   constructor(options: BinanceOptions = {}) {
     this.fetchFn = options.fetch ?? ((...args) => fetch(...args));
     this.WS = options.WebSocket ?? WebSocket;
+    this.derivatives = new BinanceDerivatives({ fetch: this.fetchFn, WebSocket: this.WS });
     this.sign = options.sign;
     const fixed = options.symbols;
     this.catalog = new SymbolCatalog(

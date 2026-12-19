@@ -6,11 +6,14 @@ import { join } from 'node:path';
 import {
   checkProviderSettings,
   isProviderId,
+  OPEN_INTEREST_PERIODS,
   providerInfo,
   providerSettings,
   PROVIDERS,
   type BarsQuery,
   type Credentials,
+  type DerivativesEvent,
+  type OpenInterestPeriod,
   type ProviderId,
   type StreamEvent,
 } from '@candledesk/shared';
@@ -83,7 +86,7 @@ function unsubscribeAll(): void {
   subscriptions.clear();
 }
 
-function subscribe(sender: WebContents, subId: string, open: (emit: (e: StreamEvent) => void) => () => void): void {
+function subscribe<E = StreamEvent>(sender: WebContents, subId: string, open: (emit: (e: E) => void) => () => void): void {
   subscriptions.get(subId)?.();
   const unsub = open((event) => {
     if (!sender.isDestroyed()) sender.send(IPC.event, subId, event);
@@ -114,6 +117,17 @@ function registerIpc(): void {
   );
   ipcMain.handle(IPC.quotes, (e, subId: string, symbols: string[]) =>
     subscribe(e.sender, str(subId, 80), (emit) => backend.subscribeQuotes((Array.isArray(symbols) ? symbols : []).map((s) => str(s, 40)).slice(0, 200), emit)),
+  );
+  ipcMain.handle(IPC.derivatives, (_e, symbol: string) => backend.derivatives(str(symbol, 40)));
+  ipcMain.handle(IPC.fundingHistory, (_e, symbol: string, limit: number) =>
+    backend.fundingHistory(str(symbol, 40), Math.min(500, Math.max(1, Number(limit) || 90))),
+  );
+  ipcMain.handle(IPC.openInterestHistory, (_e, symbol: string, period: string, limit: number) => {
+    if (!OPEN_INTEREST_PERIODS.includes(period as OpenInterestPeriod)) throw new Error('Período desconhecido');
+    return backend.openInterestHistory(str(symbol, 40), period as OpenInterestPeriod, Math.min(500, Math.max(1, Number(limit) || 200)));
+  });
+  ipcMain.handle(IPC.liquidations, (e, subId: string, symbol: string) =>
+    subscribe<DerivativesEvent>(e.sender, str(subId, 80), (emit) => backend.subscribeLiquidations(str(symbol, 40), emit)),
   );
   ipcMain.handle(IPC.unsubscribe, (_e, subId: string) => {
     subscriptions.get(subId)?.();

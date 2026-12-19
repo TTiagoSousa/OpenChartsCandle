@@ -1,3 +1,4 @@
+import { BybitDerivatives, type DerivativesSource } from './derivatives';
 import type { Bar, BarsBlock, BarsQuery, CheckResult, Credentials, MarketSymbol, Quote } from '../types';
 import {
   decimalsOf,
@@ -130,6 +131,8 @@ export class BybitProvider implements MarketProvider {
   private catalog: SymbolCatalog;
   private fetchFn: typeof fetch;
   private WS: typeof WebSocket;
+  /** Funding, posições em aberto e liquidações dos perpétuos. */
+  readonly derivatives: DerivativesSource;
   private sign: Signer;
   private pageDelay: number;
   /** O host que respondeu da última vez: os pedidos seguintes começam por ele. */
@@ -149,6 +152,7 @@ export class BybitProvider implements MarketProvider {
     );
     this.fetchFn = options.fetch ?? ((...args) => fetch(...args));
     this.WS = options.WebSocket ?? WebSocket;
+    this.derivatives = new BybitDerivatives({ fetch: this.fetchFn, WebSocket: this.WS });
     this.sign = options.sign ?? webCryptoSign;
     this.pageDelay = options.pageDelayMs ?? PAGE_DELAY_MS;
   }

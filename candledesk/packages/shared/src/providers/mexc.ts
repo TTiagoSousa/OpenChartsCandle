@@ -1,3 +1,4 @@
+import { MexcDerivatives, type DerivativesSource } from './derivatives';
 import type { Bar, BarsBlock, BarsQuery, CheckResult, MarketSymbol, Quote } from '../types';
 import { aggregate, bucketStart } from '../time';
 import { pairSymbol, sortPairs, SymbolCatalog, type CatalogOptions } from './catalog';
@@ -249,6 +250,8 @@ export class MexcProvider implements MarketProvider {
   private catalog: SymbolCatalog;
   private fetchFn: typeof fetch;
   private WS: typeof WebSocket;
+  /** Funding, posições em aberto e liquidações dos perpétuos. */
+  readonly derivatives: DerivativesSource;
   private now: () => number;
   private pageDelay: number;
   /** Tamanho de cada contrato (BTC_USDT → 0.0001), guardado quando se lê a lista ou o detalhe. */
@@ -267,6 +270,7 @@ export class MexcProvider implements MarketProvider {
     );
     this.fetchFn = options.fetch ?? ((...args) => fetch(...args));
     this.WS = options.WebSocket ?? WebSocket;
+    this.derivatives = new MexcDerivatives({ fetch: this.fetchFn, WebSocket: this.WS });
     this.now = options.now ?? Date.now;
     this.pageDelay = options.pageDelayMs ?? PAGE_DELAY_MS;
   }

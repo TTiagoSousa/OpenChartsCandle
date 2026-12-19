@@ -1,4 +1,5 @@
 // Baseado no OpenBar (MIT): github.com/margbug01/OpenBar, work/market/hyperliquid.go
+import { HyperliquidDerivatives, type DerivativesSource } from './derivatives';
 import { aggregate, bucketStart, sliceBefore } from '../time';
 import type { Bar, BarsBlock, BarsQuery, CheckResult, Credentials, MarketSymbol, Quote } from '../types';
 import { pairName, pairSymbol, sortPairs, SymbolCatalog, type CatalogOptions } from './catalog';
@@ -191,12 +192,15 @@ export class HyperliquidProvider implements MarketProvider {
   private catalog: SymbolCatalog;
   private fetchFn: typeof fetch;
   private WS: typeof WebSocket;
+  /** Funding, posições em aberto e liquidações dos perpétuos. */
+  readonly derivatives: DerivativesSource;
   private now: () => number;
   private pageDelay: number;
 
   constructor(options: HyperliquidOptions = {}) {
     this.fetchFn = options.fetch ?? ((...args) => fetch(...args));
     this.WS = options.WebSocket ?? WebSocket;
+    this.derivatives = new HyperliquidDerivatives({ fetch: this.fetchFn, WebSocket: this.WS });
     this.now = options.now ?? Date.now;
     this.pageDelay = options.pageDelayMs ?? PAGE_DELAY_MS;
     const fixed = options.symbols;

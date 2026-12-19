@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { ProviderId, StreamEvent } from '@candledesk/shared';
+import type { DerivativesEvent, ProviderId, StreamEvent } from '@candledesk/shared';
 import { IPC, type ConnectionInfo, type DesktopApi, type UpdateState } from './api';
 import type { AlertFired } from './models';
 
@@ -13,6 +13,20 @@ const api: DesktopApi = {
     unsubscribe: (subId) => ipcRenderer.invoke(IPC.unsubscribe, subId),
     onEvent: (handler) => {
       const listener = (_e: unknown, subId: string, event: StreamEvent) => handler(subId, event);
+      ipcRenderer.on(IPC.event, listener);
+      return () => ipcRenderer.removeListener(IPC.event, listener);
+    },
+  },
+  derivatives: {
+    snapshot: (symbol) => ipcRenderer.invoke(IPC.derivatives, symbol),
+    fundingHistory: (symbol, limit) => ipcRenderer.invoke(IPC.fundingHistory, symbol, limit),
+    openInterestHistory: (symbol, period, limit) => ipcRenderer.invoke(IPC.openInterestHistory, symbol, period, limit),
+    liquidations: (subId, symbol) => ipcRenderer.invoke(IPC.liquidations, subId, symbol),
+    // As liquidações passam pelo mesmo canal dos outros fluxos; cada um só ouve os seus subId.
+    onEvent: (handler) => {
+      const listener = (_e: unknown, subId: string, event: DerivativesEvent) => {
+        if (event?.type === 'liquidation') handler(subId, event);
+      };
       ipcRenderer.on(IPC.event, listener);
       return () => ipcRenderer.removeListener(IPC.event, listener);
     },

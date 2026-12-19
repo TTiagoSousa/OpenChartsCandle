@@ -77,7 +77,7 @@ export interface Note {
 
 export interface SidebarState {
   open: boolean;
-  panel: 'watchlist' | 'alerts' | 'notes' | 'screener';
+  panel: 'watchlist' | 'alerts' | 'notes' | 'screener' | 'derivatives';
   width: number;
 }
 
@@ -176,7 +176,7 @@ export function normalizeNotes(raw: unknown): Note[] {
 
 export function normalizeSidebar(raw: unknown): SidebarState {
   const r = isRecord(raw) ? raw : {};
-  const panels: SidebarState['panel'][] = ['watchlist', 'alerts', 'notes', 'screener'];
+  const panels: SidebarState['panel'][] = ['watchlist', 'alerts', 'notes', 'screener', 'derivatives'];
   return {
     open: r.open !== false,
     panel: panels.includes(r.panel as SidebarState['panel']) ? (r.panel as SidebarState['panel']) : 'watchlist',

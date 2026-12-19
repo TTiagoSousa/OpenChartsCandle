@@ -22,3 +22,4 @@ export { TqsdkProvider, type TqsdkOptions } from './providers/tqsdk';
 export * from './providers/registry';
 export * from './providers/settings';
 export * from './alerts';
+export * from './providers/derivatives';

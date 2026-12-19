@@ -1,4 +1,15 @@
-import type { BarsBlock, BarsQuery, CheckResult, MarketSymbol, StreamEvent } from '@candledesk/shared';
+import type {
+  BarsBlock,
+  BarsQuery,
+  CheckResult,
+  DerivativesEvent,
+  DerivativesSnapshot,
+  FundingPoint,
+  MarketSymbol,
+  OpenInterestPeriod,
+  OpenInterestPoint,
+  StreamEvent,
+} from '@candledesk/shared';
 import type { StoreChanges } from '../preload/api';
 
 /**
@@ -12,6 +23,11 @@ export interface Backend {
   bars(query: BarsQuery): Promise<BarsBlock>;
   subscribeBars(symbol: string, tf: number, emit: (event: StreamEvent) => void): () => void;
   subscribeQuotes(symbols: string[], emit: (event: StreamEvent) => void): () => void;
+  /** Funding e posições em aberto de um perpétuo (painel Derivados). */
+  derivatives(symbol: string): Promise<DerivativesSnapshot>;
+  fundingHistory(symbol: string, limit: number): Promise<FundingPoint[]>;
+  openInterestHistory(symbol: string, period: OpenInterestPeriod, limit: number): Promise<OpenInterestPoint[]>;
+  subscribeLiquidations(symbol: string, emit: (event: DerivativesEvent) => void): () => void;
   storeAll(): Promise<Record<string, unknown>>;
   storeApply(changes: StoreChanges): void;
   health(): Promise<CheckResult[]>;

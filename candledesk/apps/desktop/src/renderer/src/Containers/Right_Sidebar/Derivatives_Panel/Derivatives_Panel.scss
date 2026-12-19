@@ -1,0 +1,116 @@
+.derivatives-panel {
+  .deriv-body {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding-bottom: 8px;
+  }
+
+  .deriv-symbol {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 10px 4px;
+  }
+
+  .deriv-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px 10px;
+    border-bottom: 1px solid var(--line);
+    h3 {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--faint);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    p {
+      margin: 0;
+    }
+  }
+
+  .deriv-big {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    .big {
+      font-size: 20px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  .deriv-history {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .deriv-bars {
+    width: 100%;
+    line {
+      stroke: var(--line-2);
+      stroke-width: 1;
+    }
+    rect.up {
+      fill: var(--ok);
+    }
+    rect.down {
+      fill: var(--bad);
+    }
+  }
+
+  .deriv-spark {
+    width: 100%;
+    polyline {
+      stroke-width: 1.5;
+    }
+    &.up polyline {
+      stroke: var(--ok);
+    }
+    &.down polyline {
+      stroke: var(--bad);
+    }
+  }
+
+  .deriv-periods button {
+    padding: 2px 8px;
+    font-size: 12px;
+  }
+
+  .deriv-totals {
+    display: flex;
+    gap: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .deriv-liquidations {
+    border-bottom: 0;
+  }
+
+  .deriv-liq-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    li {
+      display: grid;
+      grid-template-columns: auto 3.5em 1fr auto;
+      gap: 8px;
+      padding: 3px 0;
+      border-bottom: 1px solid var(--line);
+      &:last-child {
+        border-bottom: 0;
+      }
+    }
+    .num {
+      text-align: right;
+    }
+  }
+}
