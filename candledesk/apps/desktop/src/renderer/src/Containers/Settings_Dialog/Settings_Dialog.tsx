@@ -113,6 +113,7 @@ const Provider_Keys = ({ provider, canEncrypt, onChange }: { provider: ProviderS
   const [passphrase, setPassphrase] = useState('');
   const [error, setError] = useState('');
   const fields = provider.credentialFields;
+  const labels = provider.credentialLabels ?? {};
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
@@ -170,12 +171,12 @@ const Provider_Keys = ({ provider, canEncrypt, onChange }: { provider: ProviderS
           </div>
           {canEncrypt && (
             <form className="key-form" onSubmit={(e) => void save(e)} autoComplete="off">
-              <input className="input" placeholder={t('settings.keys.key')} value={key} onChange={(e) => setKey(e.target.value)} minLength={4} required />
+              <input className="input" placeholder={labels.key ?? t('settings.keys.key')} value={key} onChange={(e) => setKey(e.target.value)} minLength={4} required />
               {fields.includes('secret') && (
-                <input className="input" type="password" placeholder={t('settings.keys.secret')} value={secret} onChange={(e) => setSecret(e.target.value)} autoComplete="new-password" />
+                <input className="input" type="password" placeholder={labels.secret ?? t('settings.keys.secret')} value={secret} onChange={(e) => setSecret(e.target.value)} autoComplete="new-password" />
               )}
               {fields.includes('passphrase') && (
-                <input className="input" type="password" placeholder={t('settings.keys.passphrase')} value={passphrase} onChange={(e) => setPassphrase(e.target.value)} autoComplete="new-password" />
+                <input className="input" type="password" placeholder={labels.passphrase ?? t('settings.keys.passphrase')} value={passphrase} onChange={(e) => setPassphrase(e.target.value)} autoComplete="new-password" />
               )}
               <button className="btn primary" disabled={key.length < 4}>
                 {t('actions.save')}

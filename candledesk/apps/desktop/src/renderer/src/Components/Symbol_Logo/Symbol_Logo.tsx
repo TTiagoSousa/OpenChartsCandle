@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import type { SymbolInfo } from '@candledesk/charts';
 import { useCharts } from '../../Contexts/Charts_Context';
-import { coinIcon, exchangeBadge, monogramColor, symbolParts } from '../../Service/symbolMeta';
+import { coinIcon, exchangeBadge, monogramColor, stockLogo, symbolParts } from '../../Service/symbolMeta';
 import './Symbol_Logo.scss';
 
 interface Props {
@@ -15,13 +16,17 @@ interface Props {
 /** O logótipo do ativo (ou um círculo com a inicial) e, opcionalmente, o emblema da corretora. */
 const Symbol_Logo = ({ symbol, size = 20, withExchange = false, info }: Props) => {
   const { symbolInfo } = useCharts();
-  const parts = symbolParts(symbol, info ?? symbolInfo(symbol));
-  const icon = coinIcon(parts.base);
+  const meta = info ?? symbolInfo(symbol);
+  const parts = symbolParts(symbol, meta);
+  const crypto = !meta?.type || meta.type === 'crypto' || (meta.type === 'futures' && parts.perp);
+  const remote = stockLogo(symbol, meta);
+  const [failed, setFailed] = useState<string | null>(null);
+  const icon = (crypto ? coinIcon(parts.base) : undefined) ?? (remote && failed !== remote ? remote : undefined);
   const ex = withExchange && parts.exchange ? exchangeBadge(parts.exchange) : null;
   return (
     <span className="symbol-logo" style={{ width: size, height: size }}>
       {icon ? (
-        <img src={icon} alt="" width={size} height={size} draggable={false} />
+        <img src={icon} alt="" width={size} height={size} draggable={false} loading="lazy" onError={() => setFailed(icon)} />
       ) : (
         <span className="logo-mono" style={{ background: monogramColor(parts.base), fontSize: Math.round(size * 0.5) }}>
           {parts.base.charAt(0)}

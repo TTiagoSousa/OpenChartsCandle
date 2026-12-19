@@ -23,7 +23,7 @@ interface Props {
 
 /** O nome curto do símbolo, como no TradingView: sem o prefixo da fonte e com a moeda à parte. */
 export const splitSymbol = (symbol: string): { base: string; quote: string; perp: boolean } => {
-  const bare = symbol.replace(/^[A-Z]+:/, '');
+  const bare = symbol.replace(/^(?:[A-Z0-9_]+:)+/i, '');
   const perp = /\.P$|-SWAP$/.test(bare);
   const core = bare.replace(/\.P$|-SWAP$/, '');
   const m = /^(.+?)[-/]?(USDT|USDC|FDUSD|USD|EUR|GBP|BTC|ETH)$/.exec(core);

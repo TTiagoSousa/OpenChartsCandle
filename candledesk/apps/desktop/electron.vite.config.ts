@@ -5,7 +5,8 @@ import react from '@vitejs/plugin-react';
 import type { Plugin } from 'vite';
 
 // A política de conteúdo só no build: em desenvolvimento o Vite precisa de scripts inline (HMR).
-const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
+// Imagens de fora só as dos logótipos das ações (Financial Modeling Prep, como o OpenBar).
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://financialmodelingprep.com; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'";
 const csp = (): Plugin => ({
   name: 'candledesk-csp',
   apply: 'build',

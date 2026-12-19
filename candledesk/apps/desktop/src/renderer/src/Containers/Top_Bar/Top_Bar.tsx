@@ -132,7 +132,7 @@ const Tab_Strip = () => {
             return (
               <>
                 {sym ? <Symbol_Logo symbol={sym} size={16} /> : <span className="tab-badge">{tab.name.charAt(0)}</span>}
-                <span className="chart-tab-name">{sym ? sym.replace(/^[A-Z]+:/, '') : tab.name}</span>
+                <span className="chart-tab-name">{sym ? sym.replace(/^(?:[A-Z0-9_]+:)+/i, '') : tab.name}</span>
                 {q && <span className="tab-price">{formatPrice(q.last, charts.symbolInfo(sym!)?.precision)}</span>}
                 {q && <span className={`tab-change ${q.changePct >= 0 ? 'up' : 'down'}`}>{formatSigned(q.changePct, 2)}%</span>}
               </>

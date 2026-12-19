@@ -198,7 +198,7 @@ const Watchlist_Panel = ({ onAddSymbol }: { onAddSymbol: () => void }) => {
               <span className="wl-symbol">
                 <span className={`flag-bar ${item.flag ? `flag-${item.flag}` : ''}`} />
                 <Symbol_Logo symbol={item.symbol} size={18} withExchange />
-                <span className="wl-name">{item.symbol.replace(/^[A-Z]+:/, '')}</span>
+                <span className="wl-name">{item.symbol.replace(/^(?:[A-Z0-9_]+:)+/i, '')}</span>
               </span>
               <span className="num">{quotes[item.symbol] ? formatPrice(quotes[item.symbol].last, charts.symbolInfo(item.symbol)?.precision) : '—'}</span>
               <span className={`num ${tone(quotes[item.symbol]?.change)}`}>
@@ -249,7 +249,7 @@ const Watchlist_Panel = ({ onAddSymbol }: { onAddSymbol: () => void }) => {
           <div className="wl-detail-head">
             <Symbol_Logo symbol={detailSymbol} info={info} size={32} withExchange />
             <div className="wl-detail-title">
-              <strong>{detailSymbol.replace(/^[A-Z]+:/, '')}</strong>
+              <strong>{detailSymbol.replace(/^(?:[A-Z0-9_]+:)+/i, '')}</strong>
               <span className="muted">{[info?.name, info?.exchange].filter(Boolean).join(' · ')}</span>
             </div>
           </div>

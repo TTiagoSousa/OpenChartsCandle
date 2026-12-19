@@ -1,5 +1,5 @@
 import type { Bar, Datafeed, Quote, SymbolInfo } from '@candledesk/charts';
-import type { StreamEvent } from '@candledesk/shared';
+import { YAHOO_LEGACY, type StreamEvent } from '@candledesk/shared';
 
 /** As velas e cotações chegam do processo principal por IPC; cada subscrição tem um id. */
 type Handler = (event: StreamEvent) => void;
@@ -26,11 +26,24 @@ function open(start: (subId: string) => Promise<void>, handler: Handler): () => 
 
 let symbolsCache: Promise<SymbolInfo[]> | null = null;
 
+/** Os ids antigos do Yahoo (AAPL, ^GSPC, EURUSD=X…) guardados em gráficos e listas: mesma informação que os novos. */
+export const isLegacySymbol = (symbol: string) => Object.hasOwn(YAHOO_LEGACY, symbol);
+
+function withLegacy(list: SymbolInfo[]): SymbolInfo[] {
+  const byId = new Map(list.map((s) => [s.symbol, s]));
+  const extra: SymbolInfo[] = [];
+  for (const [legacy, canonical] of Object.entries(YAHOO_LEGACY)) {
+    const info = byId.get(canonical);
+    if (info && !byId.has(legacy)) extra.push({ ...info, symbol: legacy });
+  }
+  return extra.length ? [...list, ...extra] : list;
+}
+
 /** Os símbolos mudam pouco: uma só lista para todos os gráficos da janela. */
 function symbols(): Promise<SymbolInfo[]> {
   symbolsCache ??= window.candledesk.market
     .symbols()
-    .then((list) => list.map(({ provider: _provider, ...info }) => info as SymbolInfo))
+    .then((list) => withLegacy(list.map(({ provider: _provider, ...info }) => info as SymbolInfo)))
     .catch((error: unknown) => {
       symbolsCache = null;
       throw error;

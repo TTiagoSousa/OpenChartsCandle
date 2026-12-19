@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { createProviders, Market, PROVIDERS, type BarsQuery, type CheckResult, type StreamEvent } from '@candledesk/shared';
+import { createProviders, Market, PROVIDERS, type BarsQuery, type CheckResult, type ProviderId, type StreamEvent } from '@candledesk/shared';
 import type { StoreChanges } from '../preload/api';
 import type { Backend } from './backend';
 import { config } from './config';
@@ -10,8 +10,13 @@ const sign = async (secret: string, payload: string): Promise<string> => createH
 /** As fontes correm neste computador, com as chaves guardadas no Windows. */
 export class LocalBackend implements Backend {
   readonly kind = 'local' as const;
-  private market = new Market(createProviders({ binance: { sign } }), (id) => config().isEnabled(id));
+  private market = new Market(createProviders({ binance: { sign }, credentials: (id) => config().credentials(id) }), (id) => config().isEnabled(id));
   private store = new FileStore(storeFile('store.json'));
+
+  /** As credenciais de uma fonte mudaram (OANDA, Shinnytech): volta a entrar com as novas. */
+  credentialsChanged(id: ProviderId) {
+    this.market.credentialsChanged(id);
+  }
 
   symbols() {
     return this.market.symbols();

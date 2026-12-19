@@ -3,6 +3,7 @@ import { ChevronDown, Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { SymbolInfo } from '@candledesk/charts';
 import { useCharts } from '../../Contexts/Charts_Context';
+import { isLegacySymbol } from '../../Service/datafeed';
 import Popover from '../Popover/Popover';
 import Symbol_Logo, { Exchange_Badge } from '../Symbol_Logo/Symbol_Logo';
 import './Symbol_Search.scss';
@@ -21,7 +22,7 @@ interface Props {
 /** Os tipos pela ordem dos separadores do TradingView. */
 const TYPE_ORDER = ['crypto', 'futures', 'forex', 'stock', 'fund', 'index', 'commodity', 'other'];
 /** As fontes principais primeiro (desempate na ordenação, como o TradingView faz com as bolsas maiores). */
-const EXCHANGE_RANK: Record<string, number> = { BINANCE: 0, COINBASE: 1, BYBIT: 2, OKX: 3 };
+const EXCHANGE_RANK: Record<string, number> = { BINANCE: 0, COINBASE: 1, BYBIT: 2, OKX: 3, BITGET: 4, MEXC: 5, BITSTAMP: 6, HYPERLIQUID: 7, NASDAQ: 0, NYSE: 1, AMEX: 2, CME: 0, CME_MINI: 0, COMEX: 1, NYMEX: 1, CBOT: 2, FX: 0, OANDA: 1 };
 /** As moedas de cotação mais usadas primeiro: BTCUSDT antes de BTCTRY. */
 const QUOTE_RANK: Record<string, number> = { USDT: 0, USD: 1, USDC: 2, EUR: 3, BTC: 4 };
 const PAGE = 60;
@@ -39,7 +40,7 @@ interface Entry {
   rank: number;
 }
 
-const bareOf = (symbol: string) => symbol.replace(/^[A-Z]+:/, '').toUpperCase();
+const bareOf = (symbol: string) => symbol.replace(/^(?:[A-Z0-9_]+:)+/i, '').toUpperCase();
 
 function baseOf(s: SymbolInfo, bare: string): string {
   const quote = (s.currency ?? '').toUpperCase();
@@ -75,7 +76,7 @@ const Symbol_Search = ({ initial = '', mode, exclude = [], onPick, onClose }: Pr
   const entries = useMemo<Entry[]>(() => {
     const skip = new Set(exclude);
     return symbols
-      .filter((s) => !skip.has(s.symbol))
+      .filter((s) => !skip.has(s.symbol) && !isLegacySymbol(s.symbol))
       .map((s) => {
         const bare = bareOf(s.symbol);
         const exchange = (s.exchange ?? '').toUpperCase();
@@ -99,7 +100,10 @@ const Symbol_Search = ({ initial = '', mode, exclude = [], onPick, onClose }: Pr
     return [...count.entries()].sort((a, b) => (EXCHANGE_RANK[a[0]] ?? 9) - (EXCHANGE_RANK[b[0]] ?? 9) || a[0].localeCompare(b[0]));
   }, [entries]);
 
-  const q = query.trim().toUpperCase();
+  // "HKEX:00700" ou "BYBIT:BTC": a bolsa escrita filtra por ela e o resto pesquisa-se como os outros.
+  const typed = query.trim().toUpperCase();
+  const qPrefix = /^([A-Z0-9_]+):/.exec(typed)?.[1] ?? '';
+  const q = qPrefix ? typed.slice(qPrefix.length + 1) : typed;
   const qFlat = q.replace(/[-/.\s]/g, '');
 
   const results = useMemo(() => {
@@ -107,6 +111,7 @@ const Symbol_Search = ({ initial = '', mode, exclude = [], onPick, onClose }: Pr
     for (const e of entries) {
       if (type !== 'all' && e.type !== type) continue;
       if (source !== 'all' && e.exchange !== source) continue;
+      if (qPrefix && !e.s.symbol.toUpperCase().startsWith(`${qPrefix}:`) && !e.exchange.startsWith(qPrefix)) continue;
       let score = 1;
       if (q) {
         if (e.bare === q || e.flat === qFlat) score = 100;
@@ -122,7 +127,7 @@ const Symbol_Search = ({ initial = '', mode, exclude = [], onPick, onClose }: Pr
     }
     out.sort((a, b) => b.score - a.score || a.e.rank - b.e.rank || a.e.base.length - b.e.base.length || a.e.bare.localeCompare(b.e.bare));
     return out.map((r) => r.e);
-  }, [entries, q, qFlat, type, source]);
+  }, [entries, q, qFlat, qPrefix, type, source]);
 
   const shown = results.slice(0, limit);
 
@@ -130,7 +135,7 @@ const Symbol_Search = ({ initial = '', mode, exclude = [], onPick, onClose }: Pr
     setIndex(0);
     setLimit(PAGE);
     list.current?.scrollTo({ top: 0 });
-  }, [q, type, source]);
+  }, [q, qPrefix, type, source]);
   useEffect(() => {
     list.current?.children[index]?.scrollIntoView({ block: 'nearest' });
   }, [index]);
