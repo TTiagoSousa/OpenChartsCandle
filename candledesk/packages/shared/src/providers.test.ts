@@ -245,8 +245,8 @@ describe('okx', () => {
     const offQuotes = o.subscribeQuotes(['OKX:SOL-USDT'], (q) => quotes.push(q));
     await vi.advanceTimersByTimeAsync(1);
     const [business, pub] = FakeSocket.all;
-    expect(business.url).toBe('wss://ws.okx.com:8443/ws/v5/business');
-    expect(pub.url).toBe('wss://ws.okx.com:8443/ws/v5/public');
+    expect(business.url).toBe('wss://ws.okx.com/ws/v5/business');
+    expect(pub.url).toBe('wss://ws.okx.com/ws/v5/public');
     expect(JSON.parse(business.sent[0])).toEqual({ op: 'subscribe', args: [{ channel: 'candle15m', instId: 'BTC-USDT' }] });
     business.deliver({ event: 'subscribe', arg: { channel: 'candle15m', instId: 'BTC-USDT' } });
     business.deliver({

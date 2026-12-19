@@ -75,7 +75,8 @@ export function okxSwapSymbols(list: OkxInstrument[]): MarketSymbol[] {
 
 /** www.okx.com serve toda a gente nos dados públicos; my.okx.com é o domínio do EEE (chaves criadas lá). */
 const REST_HOSTS = ['https://www.okx.com', 'https://my.okx.com'];
-const WS_HOSTS = ['wss://ws.okx.com:8443', 'wss://wseea.okx.com:8443'];
+// Na porta 443 (a predefinida): a OKX avisa que a 8443 vai deixar de servir.
+const WS_HOSTS = ['wss://ws.okx.com', 'wss://wseea.okx.com'];
 const RECENT_PAGE = 300; // /market/candles
 const HISTORY_PAGE = 100; // /market/history-candles
 const PAGE_DELAY_MS = 110; // history-candles: 20 pedidos em 2 s
