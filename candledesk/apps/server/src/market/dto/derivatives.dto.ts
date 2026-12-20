@@ -1,11 +1,12 @@
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
 import { OPEN_INTEREST_PERIODS, type OpenInterestPeriod } from '@candledesk/shared';
+import { SYMBOL_MAX_LENGTH, SYMBOL_PATTERN } from './symbol';
 
 export class DerivativesQueryDto {
   @IsString()
-  @MaxLength(40)
-  @Matches(/^[A-Z0-9._:^=-]+$/i)
+  @MaxLength(SYMBOL_MAX_LENGTH)
+  @Matches(SYMBOL_PATTERN)
   symbol: string;
 }
 

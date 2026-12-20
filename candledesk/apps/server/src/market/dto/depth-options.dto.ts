@@ -1,11 +1,12 @@
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
 import { DEPTH_MAX_LEVELS, OPTIONS_CURRENCIES, type OptionsCurrency } from '@candledesk/shared';
+import { SYMBOL_MAX_LENGTH, SYMBOL_PATTERN } from './symbol';
 
 export class DepthQueryDto {
   @IsString()
-  @MaxLength(30)
-  @Matches(/^[A-Z0-9._:^=-]+$/i)
+  @MaxLength(SYMBOL_MAX_LENGTH)
+  @Matches(SYMBOL_PATTERN)
   symbol: string;
 
   /** Níveis de cada lado (por omissão 100). */

@@ -1,13 +1,14 @@
 import { Type } from 'class-transformer';
 import { IsIn, IsInt, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
 import { TIMEFRAME_SECONDS } from '@candledesk/shared';
+import { SYMBOL_MAX_LENGTH, SYMBOL_PATTERN, SYMBOLS_PATTERN } from './symbol';
 
 const TF_VALUES = Object.values(TIMEFRAME_SECONDS);
 
 export class StreamQueryDto {
   @IsString()
-  @MaxLength(30)
-  @Matches(/^[A-Z0-9._:^=-]+$/i)
+  @MaxLength(SYMBOL_MAX_LENGTH)
+  @Matches(SYMBOL_PATTERN)
   symbol: string;
 
   @Type(() => Number)
@@ -32,6 +33,6 @@ export class QuotesQueryDto {
   /** Símbolos separados por vírgulas. */
   @IsString()
   @MaxLength(2000)
-  @Matches(/^[A-Z0-9._:^=,-]+$/i)
+  @Matches(SYMBOLS_PATTERN)
   symbols: string;
 }
