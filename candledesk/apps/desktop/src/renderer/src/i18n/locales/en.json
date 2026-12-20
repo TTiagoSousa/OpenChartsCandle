@@ -181,9 +181,9 @@
       "alerts": "Alerts (Alt+A)",
       "notes": "Notes (Alt+N)",
       "screener": "Screener (Alt+S)",
-      "derivatives": "Derivatives",
-      "orderBook": "Order book",
-      "options": "Options (Deribit)"
+      "derivatives": "Derivatives (Alt+D)",
+      "orderBook": "Order book (Alt+B)",
+      "options": "Deribit options (Alt+P)"
     },
     "flags": {
       "red": "Red",

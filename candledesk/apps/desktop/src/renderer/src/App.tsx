@@ -93,6 +93,11 @@ const App = ({ initialConnection }: { initialConnection: ConnectionInfo }) => {
       } else if (key === 'w') {
         e.preventDefault();
         tools.setSidebar({ open: !tools.sidebar.open, panel: 'watchlist' });
+      // Alt+O é do gráfico (árvore de objetos): as opções ficam no Alt+P.
+      } else if (key === 'd' || key === 'b' || key === 'p') {
+        e.preventDefault();
+        const panel = key === 'd' ? 'derivatives' : key === 'b' ? 'orderBook' : 'options';
+        tools.setSidebar(tools.sidebar.open && tools.sidebar.panel === panel ? { open: false } : { open: true, panel });
       }
     };
     window.addEventListener('keydown', onKey);
