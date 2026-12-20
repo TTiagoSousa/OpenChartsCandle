@@ -3,6 +3,24 @@
 As versões do CandleDesk (tags `candledesk-vX.Y.Z`). A secção de cada versão é usada como
 notas do release no GitHub e aparece na página Versões do admin.
 
+## 0.6.0
+
+### Indicadores
+- **Diálogo novo**, como o do TradingView: secções à esquerda (Favoritos, Todos, Médias móveis,
+  Tendência, Osciladores, Volume, Volatilidade, Bandas e canais, Perfis de volume) e uma
+  estrela em cada indicador.
+- **Favoritos**: os indicadores com estrela ficam na secção Favoritos e no menu da estrela ao
+  lado do botão Indicadores. São os mesmos em todos os gráficos e vão com a área de trabalho.
+- **Visible Range Volume Profile**: o perfil de volume das velas no ecrã, preso ao lado direito
+  do gráfico (ou ao esquerdo), com POC, VAH e VAL.
+- **Fixed Range Volume Profile**: nova opção "Perfil do lado direito", e aparece no diálogo dos
+  indicadores (com o Anchored VWAP).
+- **24 indicadores novos**: Moving Average Ribbon, MA Cross, EMA Cross, Typical Price, Moving
+  Average Channel, Median, Chande Kroll Stop, Volatility Stop, Chop Zone, Price Oscillator,
+  Know Sure Thing, SMI Ergodic Indicator e Oscillator, Connors RSI, Rank Correlation Index,
+  Bull Bear Power, Accumulative Swing Index, Klinger Oscillator, Net Volume, Volume
+  Oscillator, Standard Deviation, Relative Volatility Index, Mass Index e Average Day Range.
+
 ## 0.5.1
 
 - **Modo servidor**: os futuros contínuos (ES1!, NQ1!, GC1!, CL1!, ZC1!, 6E1!…) voltam a abrir.
