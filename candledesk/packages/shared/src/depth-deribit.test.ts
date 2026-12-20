@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { depthStats, depthSteps, groupDepth, OrderBook, stepDecimals, supportsDepth, throttle, type DepthBook, type DepthEvent } from './providers/depth';
-import { binanceDepth, bybitDepth, coinbaseDepth, okxDepth } from './providers/depth-feeds';
+import { crc32 as zlibCrc32 } from 'node:zlib';
+import { binanceDepth, bybitDepth, coinbaseDepth, crc32, okxChecksum, okxDepth } from './providers/depth-feeds';
 import { buildOptionsChain, DeribitOptions, deribitOptions, maxPain, parseDeribitName, putCallRatio } from './providers/deribit';
 import { BinanceProvider } from './providers/binance';
 import { resetRests } from './providers/http';
@@ -268,6 +269,33 @@ describe('OKX', () => {
     ws.deliver({ arg, action: 'update', data: [{ bids: [['99', '50', '0', '1']], asks: [], seqId: 7, prevSeqId: 5 }] });
     expect(out.last().bids.map((b) => b.price)).toEqual([100, 99]);
     ws.deliver({ arg, action: 'update', data: [{ bids: [], asks: [], seqId: 9, prevSeqId: 8 }] }); // falta o 8
+    expect(ws.sent.slice(1).map((m) => JSON.parse(m).op)).toEqual(['unsubscribe', 'subscribe']);
+    stop();
+  });
+
+  it('checksum: CRC32 do zlib, com sinal, dos 25 melhores alternados', () => {
+    expect(crc32('3366.1:7:3366.8:9')).toBe(zlibCrc32('3366.1:7:3366.8:9') | 0);
+    const side = (l: [string, string][]) => new Map(l.map((x) => [Number(x[0]), x] as [number, [string, string]]));
+    // Mais compras do que vendas: as que sobram vão no fim, pela ordem.
+    const bids = side([['99', '2'], ['100', '1.50'], ['98', '3']]);
+    const asks = side([['101', '4']]);
+    expect(okxChecksum(bids, asks)).toBe(zlibCrc32('100:1.50:101:4:99:2:98:3') | 0);
+  });
+
+  it('checksum errado volta a subscrever; 0 (o que a OKX manda hoje) não se verifica', async () => {
+    const out = collector();
+    const stop = okxDepth({ symbol: 'OKX:BTC-USDT', instId: 'BTC-USDT', levels: 10, onBook: out.onBook, WS, emitMs: 0 });
+    await tick();
+    const ws = FakeSocket.all[0];
+    const arg = { channel: 'books', instId: 'BTC-USDT' };
+    const good = zlibCrc32('100:1:101:2') | 0;
+    ws.deliver({ arg, action: 'snapshot', data: [{ bids: [['100', '1', '0', '1']], asks: [['101', '2', '0', '1']], seqId: 1, checksum: good }] });
+    expect(out.books).toHaveLength(1);
+    ws.deliver({ arg, action: 'update', data: [{ bids: [['99', '5', '0', '1']], asks: [], seqId: 2, prevSeqId: 1, checksum: 0 }] });
+    expect(out.last().bids).toHaveLength(2);
+    expect(ws.sent).toHaveLength(1);
+    ws.deliver({ arg, action: 'update', data: [{ bids: [['98', '1', '0', '1']], asks: [], seqId: 3, prevSeqId: 2, checksum: 12345 }] });
+    expect(out.last().bids).toHaveLength(2); // não aplicada
     expect(ws.sent.slice(1).map((m) => JSON.parse(m).op)).toEqual(['unsubscribe', 'subscribe']);
     stop();
   });

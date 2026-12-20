@@ -14,7 +14,8 @@ import { reconnectingSocket } from './socket';
  * - Bybit: `orderbook.200.<símbolo>` manda a fotografia e diferenças com o `u` a subir de 1 em 1;
  *   um buraco volta a subscrever (a Bybit manda outra fotografia).
  * - OKX: o canal `books` (400 níveis) manda a fotografia e atualizações com `prevSeqId` = `seqId`
- *   da anterior; um buraco volta a subscrever. Nos perpétuos a quantidade vem em contratos e
+ *   da anterior e um `checksum` (CRC32 dos 25 melhores níveis de cada lado, hoje a 0); um buraco
+ *   ou um checksum errado volta a subscrever. Nos perpétuos a quantidade vem em contratos e
  *   converte-se para a moeda base com o `ctVal` do instrumento.
  * - Coinbase: o canal público `level2_batch` (o `level2` precisa de conta) manda a fotografia
  *   inteira e mudanças a cada 50 ms, sem número de sequência: uma ligação perdida volta a
@@ -264,6 +265,56 @@ async function okxContractValue(instId: string, fetchFn?: FetchFn): Promise<numb
   throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
 
+/** CRC32 (o do zlib), sem dependências: corre no Node e no browser. */
+const CRC_TABLE = (() => {
+  const t = new Int32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    t[n] = c;
+  }
+  return t;
+})();
+
+export function crc32(text: string): number {
+  const bytes = new TextEncoder().encode(text);
+  let c = -1;
+  for (const b of bytes) c = CRC_TABLE[(c ^ b) & 0xff] ^ (c >>> 8);
+  return (c ^ -1) | 0;
+}
+
+/** Os níveis da OKX tal como chegam (o checksum usa o texto, não o número). */
+type RawSide = Map<number, [string, string]>;
+
+function setRaw(side: RawSide, levels: readonly RawLevel[]): void {
+  for (const l of levels) {
+    const price = Number(l[0]);
+    if (!Number.isFinite(price)) continue;
+    if (Number(l[1]) > 0) side.set(price, [String(l[0]), String(l[1])]);
+    else side.delete(price);
+  }
+}
+
+/**
+ * O checksum da OKX: os 25 melhores de cada lado, alternados (compra:quantidade:venda:quantidade…),
+ * com o texto que a OKX mandou, em CRC32 com sinal.
+ */
+export function okxChecksum(bids: RawSide, asks: RawSide): number {
+  const best = (side: RawSide, desc: boolean) =>
+    [...side]
+      .sort((a, b) => (desc ? b[0] - a[0] : a[0] - b[0]))
+      .slice(0, 25)
+      .map(([, l]) => l);
+  const b = best(bids, true);
+  const a = best(asks, false);
+  const parts: string[] = [];
+  for (let i = 0; i < 25; i++) {
+    if (b[i]) parts.push(b[i][0], b[i][1]);
+    if (a[i]) parts.push(a[i][0], a[i][1]);
+  }
+  return crc32(parts.join(':'));
+}
+
 export function okxDepth(o: DepthFeedOptions & { instId: string }): () => void {
   const { book, changed, stop: stopOut } = bookState(o);
   const swap = o.instId.endsWith('-SWAP');
@@ -271,6 +322,7 @@ export function okxDepth(o: DepthFeedOptions & { instId: string }): () => void {
   let stopped = false;
   let wsIndex = 0;
   let lastSeq: number | null = null;
+  const raw = { bids: new Map() as RawSide, asks: new Map() as RawSide };
   let send: ((m: string) => void) | null = null;
   let scale = swap ? 0 : 1; // 0 = ainda sem o valor do contrato
   let closeSocket: (() => void) | null = null;
@@ -295,20 +347,25 @@ export function okxDepth(o: DepthFeedOptions & { instId: string }): () => void {
         const m = data as {
           arg?: { channel?: string; instId?: string };
           action?: string;
-          data?: { bids?: RawLevel[]; asks?: RawLevel[]; seqId?: number; prevSeqId?: number }[];
+          data?: { bids?: RawLevel[]; asks?: RawLevel[]; seqId?: number; prevSeqId?: number; checksum?: number }[];
         };
         if (m.arg?.channel !== 'books' || m.arg.instId !== o.instId || !Array.isArray(m.data)) return;
         for (const d of m.data) {
           if (typeof d.seqId !== 'number') continue;
           if (m.action === 'snapshot') {
-            book.reset(d.bids ?? [], d.asks ?? [], scale);
-            lastSeq = d.seqId;
-            changed();
-            continue;
+            raw.bids.clear();
+            raw.asks.clear();
+          } else {
+            if (lastSeq === null) return;
+            if (d.prevSeqId !== lastSeq) return resync();
           }
-          if (lastSeq === null) return;
-          if (d.prevSeqId !== lastSeq) return resync();
-          book.apply(d.bids ?? [], d.asks ?? [], scale);
+          setRaw(raw.bids, d.bids ?? []);
+          setRaw(raw.asks, d.asks ?? []);
+          // Um livro que não bate com o da OKX (mensagem perdida ou mal aplicada): outra fotografia.
+          // Hoje a OKX manda 0 (sem checksum); só se verifica quando vem um valor.
+          if (typeof d.checksum === 'number' && d.checksum !== 0 && okxChecksum(raw.bids, raw.asks) !== d.checksum) return resync();
+          if (m.action === 'snapshot') book.reset(d.bids ?? [], d.asks ?? [], scale);
+          else book.apply(d.bids ?? [], d.asks ?? [], scale);
           lastSeq = d.seqId;
           changed();
         }
