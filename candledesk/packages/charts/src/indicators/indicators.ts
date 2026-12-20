@@ -7,6 +7,8 @@ import type { PaneView } from '../core/view';
 import { Indicator, type AxisLabel, type LegendValue, type MaType, type ParamDef, type Params, N, S, SOURCE, STYLE, TIMEFRAME, maInto, rangeOf, resize, rsiInto, shiftSeries, smaInto, source, strokeSeries, validParams } from './base';
 import { STUDY_DEFS, studyEntry } from './studies';
 import { EXTRA_STUDY_DEFS } from './studies-extra';
+import { MORE_STUDY_CATEGORIES, MORE_STUDY_DEFS } from './studies-more';
+import { addIndicatorCategories } from './categories';
 import { type VPResult, computeVolumeProfile, developingProfile } from './volume-profile';
 
 export * from './base';
@@ -731,6 +733,145 @@ class SessionVolumeProfile extends Indicator {
   }
 }
 
+/**
+ * Visible Range Volume Profile: o perfil de volume das velas que estão no ecrã, preso a um lado do
+ * gráfico (por omissão à direita, como no TradingView). Muda ao deslocar ou fazer zoom.
+ */
+class VisibleRangeVolumeProfile extends Indicator {
+  readonly type = 'vrvp';
+  readonly name = 'Visible Range Volume Profile';
+  readonly short = 'VRVP';
+  readonly overlay = true;
+  readonly affectsScale = false;
+  readonly schema: ParamDef[] = [
+    { key: 'rowsLayout', label: 'Layout das linhas', type: 'select', options: ['rows', 'ticks'], optionLabels: { rows: 'Número de linhas', ticks: 'Ticks por linha' } },
+    { key: 'rowSize', label: 'Tamanho da linha', type: 'number', min: 1, max: 2000, indent: true },
+    { key: 'volume', label: 'Volume', type: 'select', options: ['updown', 'total'], optionLabels: { updown: 'Alta/Baixa', total: 'Total' } },
+    { key: 'vaPct', label: 'Volume da Área do Valor', type: 'number', min: 1, max: 100 },
+    { key: 'extendPoc', label: 'Estender POC à esquerda', type: 'bool' },
+    { key: 'widthPct', label: 'Largura (% do gráfico)', type: 'number', min: 5, max: 100, section: STYLE },
+    { key: 'placement', label: 'Posição', type: 'select', options: ['right', 'left'], optionLabels: { left: 'Esquerda', right: 'Direita' }, section: STYLE },
+    { key: 'upColor', label: 'Volume de alta', type: 'color', section: STYLE },
+    { key: 'downColor', label: 'Volume de baixa', type: 'color', section: STYLE },
+    { key: 'vaUpColor', label: 'Área de Valor de Alta', type: 'color', section: STYLE },
+    { key: 'vaDownColor', label: 'Área de Valor de Baixa', type: 'color', section: STYLE },
+    { key: 'pocColor', label: 'POC', type: 'color', toggle: 'showPoc', section: STYLE },
+    { key: 'vahColor', label: 'VAH', type: 'color', toggle: 'showVah', section: STYLE },
+    { key: 'valColor', label: 'VAL', type: 'color', toggle: 'showVal', section: STYLE },
+  ];
+  private bars: Bar[] = [];
+  private last: { key: string; vp: VPResult | null } = { key: '', vp: null };
+
+  constructor(params?: Params) {
+    super({
+      rowsLayout: 'rows',
+      rowSize: 24,
+      volume: 'updown',
+      vaPct: 70,
+      extendPoc: false,
+      widthPct: 30,
+      placement: 'right',
+      upColor: 'rgba(41, 98, 255, 0.12)',
+      downColor: 'rgba(251, 192, 45, 0.12)',
+      vaUpColor: 'rgba(41, 98, 255, 0.35)',
+      vaDownColor: 'rgba(251, 192, 45, 0.35)',
+      pocColor: '#f23645',
+      showPoc: true,
+      vahColor: '#2962ff',
+      showVah: false,
+      valColor: '#2962ff',
+      showVal: false,
+      ...(params ?? {}),
+    });
+  }
+
+  title(): string {
+    const p = this.params;
+    return `${this.short} ${p.rowsLayout === 'ticks' ? 'Ticks Per Row' : 'Number Of Rows'} ${N(p, 'rowSize')} ${p.volume === 'total' ? 'Total' : 'Up/Down'} ${N(p, 'vaPct')}`;
+  }
+
+  compute(bars: Bar[]): void {
+    this.bars = bars;
+    this.last.key = '';
+    resize(this.raw, bars.length, 0);
+  }
+
+  /** O perfil das velas de `from` a `to` (guardado enquanto o ecrã e as velas não mudam). */
+  private profile(v: PaneView): VPResult | null {
+    const from = Math.max(0, Math.ceil(v.from));
+    const to = Math.min(this.bars.length - 1, Math.floor(v.to));
+    const last = this.bars[to];
+    const p = this.params;
+    const key = `${from}|${to}|${this.bars.length}|${last?.close}|${last?.volume}|${p.rowsLayout}|${p.rowSize}|${p.vaPct}|${v.tick}`;
+    if (key !== this.last.key) {
+      const ticks = p.rowsLayout === 'ticks';
+      const size = Math.max(1, Math.round(N(p, 'rowSize')));
+      this.last = { key, vp: computeVolumeProfile(this.bars, from, to, ticks ? 24 : size, N(p, 'vaPct') / 100, ticks ? size * (v.tick || 0) : 0) };
+    }
+    return this.last.vp;
+  }
+
+  draw(v: PaneView): void {
+    if (!this.bars.length) return;
+    const vp = this.profile(v);
+    if (!vp || !(vp.max > 0)) return;
+    const p = this.params;
+    const ctx = v.ctx;
+    const right = p.placement !== 'left';
+    const maxW = (v.width * Math.min(100, Math.max(5, N(p, 'widthPct')))) / 100;
+    const edge = right ? v.width : 0;
+    const total = p.volume === 'total';
+    ctx.save();
+    vp.rows.forEach((r, i) => {
+      const y1 = v.priceToY(r.hi);
+      const y2 = v.priceToY(r.lo);
+      const top = Math.min(y1, y2) + 0.5;
+      const hgt = Math.max(1, Math.abs(y2 - y1) - 1);
+      const inVA = i >= vp.vaLow && i <= vp.vaHigh;
+      const parts: [number, string][] = total
+        ? [[r.up + r.down, S(p, inVA ? 'vaUpColor' : 'upColor')]]
+        : [
+            [r.up, S(p, inVA ? 'vaUpColor' : 'upColor')],
+            [r.down, S(p, inVA ? 'vaDownColor' : 'downColor')],
+          ];
+      let x = edge;
+      for (const [vol, color] of parts) {
+        const w = (vol / vp.max) * maxW;
+        ctx.fillStyle = color;
+        if (right) ctx.fillRect(x - w, top, w, hgt);
+        else ctx.fillRect(x, top, w, hgt);
+        x += right ? -w : w;
+      }
+    });
+    const line = (price: number, color: string, full: boolean) => {
+      const y = Math.round(v.priceToY(price)) + 0.5;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([]);
+      ctx.beginPath();
+      ctx.moveTo(full ? (right ? 0 : v.width) : right ? edge - maxW : edge + maxW, y);
+      ctx.lineTo(edge, y);
+      ctx.stroke();
+    };
+    const poc = vp.rows[vp.poc];
+    if (p.showVah) line(vp.rows[vp.vaHigh].hi, S(p, 'vahColor'), false);
+    if (p.showVal) line(vp.rows[vp.vaLow].lo, S(p, 'valColor'), false);
+    if (p.showPoc) line((poc.lo + poc.hi) / 2, S(p, 'pocColor'), !!p.extendPoc);
+    ctx.restore();
+  }
+
+  legend(): LegendValue[] {
+    return [];
+  }
+
+  axisLabels(): AxisLabel[] {
+    const vp = this.last.vp;
+    if (!vp || !this.params.showPoc) return [];
+    const poc = vp.rows[vp.poc];
+    return [{ price: (poc.lo + poc.hi) / 2, color: S(this.params, 'pocColor') }];
+  }
+}
+
 export interface IndicatorEntry {
   type: string;
   name: string;
@@ -748,9 +889,18 @@ export const INDICATORS: IndicatorEntry[] = [
     description: 'Perfil de volume de cada sessão (pré-mercado, mercado, pós-mercado, noturno)',
     create: (p) => new SessionVolumeProfile(p),
   },
+  {
+    type: 'vrvp',
+    name: 'Visible Range Volume Profile',
+    description: 'Perfil de volume das velas no ecrã, preso ao lado direito (ou esquerdo) do gráfico',
+    create: (p) => new VisibleRangeVolumeProfile(p),
+  },
   ...STUDY_DEFS.map(studyEntry),
   ...EXTRA_STUDY_DEFS.map(studyEntry),
+  ...MORE_STUDY_DEFS.map(studyEntry),
 ];
+
+addIndicatorCategories(MORE_STUDY_CATEGORIES);
 
 export function createIndicator(type: string, params?: Params): Indicator | null {
   const e = INDICATORS.find((x) => x.type === type);

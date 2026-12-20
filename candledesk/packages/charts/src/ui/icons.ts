@@ -85,6 +85,8 @@ export const ICONS: Record<string, string> = {
   linebreak: svg('<path d="M4 16h4v7H4zM8 11h4v5H8zM12 5h4v6h-4zM16 9h4v8h-4z"/>'),
   kagi: svg('<path d="M5 22V12h5v6h5V6h5v10h3" stroke-width="1.6"/>'),
   pnf: svg('<path d="M5 6l4 4M9 6l-4 4M5 12l4 4M9 12l-4 4M5 18l4 4M9 18l-4 4"/><circle cx="16" cy="10" r="2"/><circle cx="16" cy="16" r="2"/><path d="M20 14l4 4M24 14l-4 4"/>'),
+  star: svg('<path d="M14 5.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L14 18.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>'),
+  starFilled: svg('<path d="M14 5.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L14 18.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z" fill="currentColor"/>'),
   logo: `<svg viewBox="0 0 36 28" width="36" height="28" fill="none"><path d="M3 21l8-9 6 5 9-11" stroke="#2962ff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="29" cy="6" r="3.2" fill="#2962ff"/></svg>`,
 };
 

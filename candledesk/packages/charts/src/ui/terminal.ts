@@ -10,6 +10,7 @@ import type { Drawing, LineDash } from '../drawings/base';
 import { MagnetMode, localDrawingStorage } from '../drawings/manager';
 import { TOOL_GROUPS, ToolGroup, toolById } from '../drawings/registry';
 import { INDICATORS, Indicator, Params, Visibility, checkIndicatorParams, createIndicator } from '../indicators/indicators';
+import { INDICATOR_CATEGORY_LABELS, indicatorCategory } from '../indicators/categories';
 import { AlertLayer, ChartAlert } from '../overlays/alerts';
 import { colorPicker } from './color-picker';
 import { DERIVED_LABELS, alertDialog, derivedSettingsDialog, goToDateDialog } from './dialogs-extra';
@@ -171,6 +172,11 @@ export interface TerminalOptions {
   brand?: string | null;
   /** Prefix for localStorage (UI state + drawings). `null` disables persistence. Default "openchartscandle". */
   storageKey?: string | null;
+  /**
+   * Prefix for what is shared by every chart (the favourite indicators). Default: `storageKey`. With several
+   * charts on one page, give them all the same one.
+   */
+  sharedStorageKey?: string | null;
   /** Indicators added when there is no saved state. Default: SMA 50. */
   indicators?: { type: string; params?: Params }[];
   /**
@@ -285,7 +291,7 @@ export interface TerminalOptions {
 const liveTerminals = new Set<Terminal>();
 let activeTerminal: Terminal | null = null;
 
-type Optional = 'derivedSettings' | 'timezone' | 'symbol' | 'chartType' | 'theme' | 'border' | 'radius' | 'tradeColors' | 'tradeDisplay' | 'tradeList' | 'tradeListHeight' | 'initialTime' | 'simulationIndicators' | 'simulationTitle' | 'onSymbolSearch';
+type Optional = 'derivedSettings' | 'timezone' | 'symbol' | 'chartType' | 'theme' | 'border' | 'radius' | 'tradeColors' | 'tradeDisplay' | 'tradeList' | 'tradeListHeight' | 'initialTime' | 'simulationIndicators' | 'simulationTitle' | 'onSymbolSearch' | 'sharedStorageKey';
 type ResolvedOptions = Required<Omit<TerminalOptions, Optional>> & Pick<TerminalOptions, Optional>;
 
 export class Terminal {
@@ -327,7 +333,7 @@ export class Terminal {
   /** Íman, bloquear/ocultar desenhos, manter desenho, escalas log/%/auto, tipo de gráfico, cursor. */
   readonly stateChanged = new Emitter<TerminalToolState>();
   /** Favoritos (intervalos ou ferramentas) mudaram. */
-  readonly favoritesChanged = new Emitter<{ timeframes: string[]; tools: string[] }>();
+  readonly favoritesChanged = new Emitter<{ timeframes: string[]; tools: string[]; indicators: string[] }>();
   private lastToolState = '';
   private compare!: Compare;
   /** Escala em % antes da primeira comparação (repõe-se quando sai a última). */
@@ -814,9 +820,69 @@ export class Terminal {
     return !Array.isArray(p) || p.includes(type);
   }
 
+  /** Ferramentas de desenho que o diálogo dos indicadores também mostra (como no TradingView). */
+  private static readonly DIALOG_TOOLS = [
+    { id: 'frvp', name: 'Fixed Range Volume Profile', description: 'Perfil de volume de intervalo fixo: marca o início e o fim no gráfico', category: 'profile' },
+    { id: 'avwap', name: 'Anchored VWAP', description: 'VWAP ancorado: marca a vela de início no gráfico', category: 'volume' },
+  ];
+
+  /** Os indicadores (e ferramentas) que o diálogo oferece. */
+  private indicatorChoices(): { id: string; name: string; description: string; category: string | null; icon?: string }[] {
+    const inds = INDICATORS.filter((e) => this.builtinAllowed(e.type)).map((e) => ({ id: e.type, name: e.name, description: e.description, category: indicatorCategory(e.type) }));
+    // também sem a barra de desenho do terminal (a app tem a sua): a ferramenta marca-se no gráfico
+    const tools = Terminal.DIALOG_TOOLS.filter((t) => !!toolById(t.id)).map((t) => ({ ...t, id: `tool:${t.id}`, icon: t.id }));
+    return [...inds, ...tools].sort((a, b) => a.name.localeCompare(b.name));
+  }
+
+  /** Junta um indicador (ou ativa a ferramenta, para a marcar no gráfico). `true` se foi uma ferramenta. */
+  addIndicatorById(id: string): boolean {
+    if (id.startsWith('tool:')) {
+      this.chart.drawings.setTool(id.slice(5));
+      return true;
+    }
+    const ind = createIndicator(id);
+    if (ind) {
+      this.chart.addIndicator(ind);
+      this.save();
+    }
+    return false;
+  }
+
+  private get favoritesKey(): string | null {
+    const prefix = this.opts.sharedStorageKey ?? this.opts.storageKey;
+    return prefix ? `${prefix}.indicatorFavorites` : null;
+  }
+
+  private memoryFavorites: string[] = [];
+
+  /** Indicadores favoritos (ids; as ferramentas vêm como `tool:frvp`), partilhados por todos os gráficos. */
+  get favoriteIndicators(): string[] {
+    const key = this.favoritesKey;
+    const list = key ? storageGet<unknown>(key, []) : this.memoryFavorites;
+    return Array.isArray(list) ? list.filter((x): x is string => typeof x === 'string') : [];
+  }
+
+  setFavoriteIndicators(ids: string[]): void {
+    const clean = [...new Set(ids)].filter((id) => (id.startsWith('tool:') ? !!toolById(id.slice(5)) : INDICATORS.some((e) => e.type === id)));
+    const key = this.favoritesKey;
+    if (key) storageSet(key, clean);
+    else this.memoryFavorites = clean;
+    // os outros gráficos da página partilham a lista: avisa-os também
+    for (const t of liveTerminals) if (t === this || (key && t.favoritesKey === key)) t.emitFavorites();
+  }
+
+  /** Os indicadores favoritos com nome, para um menu (ex.: o botão ao lado de "Indicadores"). */
+  favoriteIndicatorChoices(): { id: string; name: string; description: string }[] {
+    const all = this.indicatorChoices();
+    return this.favoriteIndicators.map((id) => all.find((c) => c.id === id)).filter((c): c is NonNullable<typeof c> => !!c);
+  }
+
+  private emitFavorites(): void {
+    this.favoritesChanged.emit({ timeframes: this.favoriteTimeframes, tools: this.favoriteTools, indicators: this.favoriteIndicators });
+  }
+
   /** Abre o diálogo dos indicadores. */
   openIndicators(): void {
-    const choices = INDICATORS.filter((e) => this.builtinAllowed(e.type)).map((e) => ({ id: e.type, name: e.name, description: e.description }));
     const sim = this.sim.length
       ? {
           title: this.opts.simulationTitle ?? 'Da simulação',
@@ -824,15 +890,19 @@ export class Terminal {
           onToggle: (id: string, on: boolean) => this.showSimulationIndicator(id, on),
         }
       : undefined;
-    indicatorsDialog(
-      choices,
-      (c) => {
-        const ind = createIndicator(c.id);
-        if (ind) this.chart.addIndicator(ind);
-        this.save();
+    indicatorsDialog({
+      choices: this.indicatorChoices(),
+      categories: INDICATOR_CATEGORY_LABELS,
+      onPick: (c) => this.addIndicatorById(c.id),
+      favorites: {
+        get: () => this.favoriteIndicators,
+        toggle: (id) => {
+          const cur = this.favoriteIndicators;
+          this.setFavoriteIndicators(cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]);
+        },
       },
       sim,
-    );
+    });
   }
 
   // ---------- simulation indicators ----------
@@ -978,7 +1048,16 @@ export class Terminal {
       groups.push([ctype]);
     }
     if (o.indicatorPicker !== false) {
-      groups.push([h('button', { class: 'tc-tb-btn tc-tb-btn--text', onclick: () => this.openIndicators() }, h('span', { html: icon('indicators') }), h('span', {}, 'Indicadores'))]);
+      const favs = h('button', { class: 'tc-tb-btn tc-tb-btn--icon', html: icon('star') });
+      favs.addEventListener('click', () => {
+        const list = this.favoriteIndicatorChoices();
+        const items: MenuItem[] = list.length
+          ? list.map((c) => ({ label: c.name, icon: icon(c.id.startsWith('tool:') ? c.id.slice(5) : 'indicators'), action: () => void this.addIndicatorById(c.id) }))
+          : [{ label: 'Sem favoritos: marca-os com a estrela no diálogo', action: () => this.openIndicators() }];
+        showPopover(menu(items), favs);
+      });
+      tooltip(favs, 'Indicadores favoritos');
+      groups.push([h('button', { class: 'tc-tb-btn tc-tb-btn--text', onclick: () => this.openIndicators() }, h('span', { html: icon('indicators') }), h('span', {}, 'Indicadores')), favs]);
     }
     const extra: HTMLElement[] = [];
     if (o.compare) {
@@ -2132,7 +2211,7 @@ export class Terminal {
     this.state.favorites = [...ids];
     this.save();
     this.syncTopbar();
-    this.favoritesChanged.emit({ timeframes: this.favoriteTimeframes, tools: this.favoriteTools });
+    this.emitFavorites();
   }
 
   /** Ferramentas de desenho favoritas (ids). */
@@ -2143,7 +2222,7 @@ export class Terminal {
   setFavoriteTools(ids: string[]): void {
     this.state.favoriteTools = ids.filter((id) => !!toolById(id));
     this.save();
-    this.favoritesChanged.emit({ timeframes: this.favoriteTimeframes, tools: this.favoriteTools });
+    this.emitFavorites();
   }
 
   /** Última ferramenta escolhida em cada grupo da barra de desenho (para o ícone do grupo). */

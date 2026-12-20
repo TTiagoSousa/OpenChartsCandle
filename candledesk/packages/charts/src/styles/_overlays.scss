@@ -580,3 +580,81 @@
     margin-top: 4px;
   }
 }
+
+// ---------------- diálogo dos indicadores ----------------
+.tc-ind-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+.tc-ind-nav {
+  flex-shrink: 0;
+  width: 190px;
+  padding: 8px;
+  border-right: 1px solid $border;
+  overflow-y: auto;
+  @include scrollbar;
+
+  &__item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: $radius;
+    color: $text;
+    text-align: left;
+    &:hover {
+      background: $hover;
+    }
+    &.is-active {
+      background: alpha($accent, 0.16);
+      color: $accent;
+    }
+  }
+  &__count {
+    color: $muted;
+    font-size: 12px;
+  }
+}
+
+.tc-ind-dialog .tc-list__row {
+  cursor: pointer;
+}
+
+.tc-ind-star {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: $radius;
+  color: $muted;
+  opacity: 0;
+  svg {
+    width: 22px;
+    height: 22px;
+  }
+  .tc-list__row:hover &,
+  &:focus-visible {
+    opacity: 1;
+  }
+  &:hover {
+    background: $hover-2;
+    color: $text;
+  }
+  &.is-on {
+    opacity: 1;
+    color: #f7c948;
+  }
+}
+
+.tc-ind-empty {
+  padding: 24px 20px;
+  color: $text-2;
+  line-height: 1.5;
+}

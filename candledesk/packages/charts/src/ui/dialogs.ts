@@ -54,6 +54,10 @@ export interface IndicatorChoice {
   id: string;
   name: string;
   description: string;
+  /** Secção do diálogo (Médias móveis, Osciladores…); sem secção fica só em "Todos". */
+  category?: string | null;
+  /** Ícone da linha (por omissão o dos indicadores). */
+  icon?: string;
 }
 
 /** The simulation's section of the indicators dialog: one checkbox per indicator to show or hide it. */
@@ -63,47 +67,126 @@ export interface SimulationChoices {
   onToggle: (id: string, on: boolean) => void;
 }
 
-export function indicatorsDialog(choices: IndicatorChoice[], onPick: (c: IndicatorChoice) => void, sim?: SimulationChoices): void {
+export interface IndicatorsDialogOptions {
+  choices: IndicatorChoice[];
+  /** Os nomes das secções, pela ordem em que aparecem. */
+  categories?: Record<string, string>;
+  /** Escolheu uma linha; `true` fecha o diálogo (ex.: uma ferramenta de desenho, que se marca no gráfico). */
+  onPick: (c: IndicatorChoice) => boolean | void;
+  /** Os favoritos (ids) e a estrela de cada linha. Sem isto não há estrelas nem secção Favoritos. */
+  favorites?: { get: () => string[]; toggle: (id: string) => void };
+  sim?: SimulationChoices;
+}
+
+/**
+ * O diálogo dos indicadores como o do TradingView: secções à esquerda (Favoritos, Todos, Médias
+ * móveis, Osciladores…), a lista à direita com uma estrela em cada linha, e a pesquisa por cima,
+ * que procura em todas as secções.
+ */
+export function indicatorsDialog(o: IndicatorsDialogOptions): void {
+  const { choices, sim, favorites } = o;
   const input = h('input', { class: 'tc-search-input', placeholder: 'Pesquisar' }) as HTMLInputElement;
   const list = h('div', { class: 'tc-list' });
+  const nav = h('div', { class: 'tc-ind-nav' });
+  const cats = Object.entries(o.categories ?? {}).filter(([id]) => choices.some((c) => c.category === id));
+  let dlg: { close: () => void } | null = null;
+  const pick = (c: IndicatorChoice): void => {
+    if (o.onPick(c) === true) dlg?.close();
+  };
+  let section: string = favorites && favorites.get().length ? 'favorites' : sim ? 'sim' : 'all';
+
+  const sections = (): [string, string, number][] => {
+    const out: [string, string, number][] = [];
+    if (favorites) out.push(['favorites', 'Favoritos', favorites.get().filter((id) => choices.some((c) => c.id === id)).length]);
+    if (sim) out.push(['sim', sim.title, sim.items().length]);
+    out.push(['all', 'Todos', choices.length]);
+    for (const [id, label] of cats) out.push([id, label, choices.filter((c) => c.category === id).length]);
+    return out;
+  };
+
+  const renderNav = (): void => {
+    nav.innerHTML = '';
+    for (const [id, label, count] of sections()) {
+      const b = h('button', { class: `tc-ind-nav__item${id === section && !input.value.trim() ? ' is-active' : ''}`, onclick: () => { section = id; input.value = ''; render(); } }, h('span', {}, label), h('span', { class: 'tc-ind-nav__count' }, String(count)));
+      nav.append(b);
+    }
+  };
+
+  const row = (c: IndicatorChoice): HTMLElement => {
+    const fav = favorites?.get().includes(c.id) ?? false;
+    const el = h(
+      'div',
+      { class: 'tc-list__row tc-ind-row', role: 'button', tabindex: '0', onclick: () => pick(c) },
+      h('span', { class: 'tc-list__icon', html: icon(c.icon ?? 'indicators') }),
+      h('span', { class: 'tc-list__main' }, c.name),
+      h('span', { class: 'tc-list__desc' }, c.description),
+    );
+    if (favorites) {
+      const star = h('button', { class: `tc-ind-star${fav ? ' is-on' : ''}`, title: fav ? 'Tirar dos favoritos' : 'Adicionar aos favoritos', html: icon(fav ? 'starFilled' : 'star') });
+      star.addEventListener('click', (e) => {
+        e.stopPropagation();
+        favorites.toggle(c.id);
+        render();
+      });
+      el.append(star);
+    }
+    el.addEventListener('keydown', (e) => {
+      if ((e as KeyboardEvent).key === 'Enter') pick(c);
+    });
+    return el;
+  };
+
   const render = (): void => {
     const q = input.value.trim().toLowerCase();
     list.innerHTML = '';
     const match = (c: IndicatorChoice): boolean => !q || c.name.toLowerCase().includes(q) || c.description.toLowerCase().includes(q);
-    const simItems = sim ? sim.items().filter(match) : [];
+    // A pesquisa procura em tudo; sem pesquisa, só a secção escolhida.
+    const showSim = sim && (q || section === 'sim');
+    const simItems = showSim ? sim!.items().filter(match) : [];
     if (simItems.length) list.append(h('div', { class: 'tc-list-title' }, sim!.title));
     for (const c of simItems) {
       const box = h('input', { type: 'checkbox', class: 'tc-checkbox' }) as HTMLInputElement;
       box.checked = c.on;
       box.addEventListener('change', () => sim!.onToggle(c.id, box.checked));
-      list.append(
-        h(
-          'label',
-          { class: 'tc-list__row tc-list__row--check' },
-          box,
-          h('span', { class: 'tc-list__main' }, c.name),
-          h('span', { class: 'tc-list__desc' }, c.description),
-        ),
-      );
+      list.append(h('label', { class: 'tc-list__row tc-list__row--check' }, box, h('span', { class: 'tc-list__main' }, c.name), h('span', { class: 'tc-list__desc' }, c.description)));
     }
-    const items = choices.filter(match);
-    if (items.length) list.append(h('div', { class: 'tc-list-title' }, 'Indicadores técnicos'));
-    for (const c of items) {
-      list.append(
-        h(
-          'button',
-          { class: 'tc-list__row', onclick: () => onPick(c) },
-          h('span', { class: 'tc-list__icon', html: icon('indicators') }),
-          h('span', { class: 'tc-list__main' }, c.name),
-          h('span', { class: 'tc-list__desc' }, c.description),
-        ),
-      );
+    if (q || section !== 'sim') {
+      let items: IndicatorChoice[];
+      let title: string;
+      if (q) {
+        items = choices.filter(match);
+        title = 'Resultados';
+      } else if (section === 'favorites') {
+        const ids = favorites?.get() ?? [];
+        items = ids.map((id) => choices.find((c) => c.id === id)).filter((c): c is IndicatorChoice => !!c);
+        title = 'Favoritos';
+      } else if (section === 'all') {
+        items = choices;
+        title = 'Indicadores técnicos';
+      } else {
+        items = choices.filter((c) => c.category === section);
+        title = cats.find(([id]) => id === section)?.[1] ?? '';
+      }
+      if (items.length) list.append(h('div', { class: 'tc-list-title' }, title));
+      for (const c of items) list.append(row(c));
+      if (!q && section === 'favorites' && !items.length) {
+        list.append(h('div', { class: 'tc-ind-empty' }, 'Ainda não tens favoritos. Carrega na estrela de um indicador para o pores aqui e no menu ao lado do botão Indicadores.'));
+      }
     }
     if (!list.childElementCount) list.append(h('div', { class: 'tc-list-title' }, 'Sem resultados'));
+    renderNav();
   };
   input.addEventListener('input', render);
-  const body = h('div', { class: 'tc-symbol-search' }, h('div', { class: 'tc-search-box' }, h('span', { html: icon('search') }), input), list);
-  modal('Indicadores, métricas e estratégias', body, { width: 620 });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') (list.querySelector('.tc-ind-row') as HTMLElement | null)?.click();
+  });
+  const body = h(
+    'div',
+    { class: 'tc-symbol-search tc-ind-dialog' },
+    h('div', { class: 'tc-search-box' }, h('span', { html: icon('search') }), input),
+    h('div', { class: 'tc-ind-body' }, nav, list),
+  );
+  dlg = modal('Indicadores, métricas e estratégias', body, { width: 820 });
   render();
   setTimeout(() => input.focus(), 0);
 }

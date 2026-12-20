@@ -1230,7 +1230,7 @@ export class FixedRangeVP extends Drawing {
   readonly title = 'Perfil de volume de intervalo fixo';
   readonly pointsNeeded = 2;
   protected defaults(): Partial<DrawingOptions> {
-    return { rows: 24, widthPct: 40, va: 70, extendPoc: false };
+    return { rows: 24, widthPct: 40, va: 70, extendPoc: false, placeRight: false };
   }
   settings(): SettingField[] {
     return [
@@ -1238,6 +1238,7 @@ export class FixedRangeVP extends Drawing {
       { key: 'widthPct', label: 'Largura (%)', type: 'number', min: 5, max: 100 },
       { key: 'va', label: 'Value Area (%)', type: 'number', min: 10, max: 100 },
       { key: 'extendPoc', label: 'Estender POC à direita', type: 'bool' },
+      { key: 'placeRight', label: 'Perfil do lado direito', type: 'bool' },
     ];
   }
   private range(v: PaneView): [number, number] {
@@ -1261,7 +1262,9 @@ export class FixedRangeVP extends Drawing {
     vLine(ctx, v, x0, top, bottom, 1);
     vLine(ctx, v, x1, top, bottom, 1);
     const maxW = ((x1 - x0) * (Number(this.opts.widthPct) || 40)) / 100;
-    drawProfile(ctx, vp, (p) => v.priceToY(p), x0, maxW, 1, x0, this.opts.extendPoc ? v.width : x1);
+    // Como no TradingView ("Posição: Direita"): as barras crescem do fim do intervalo para trás.
+    if (this.opts.placeRight) drawProfile(ctx, vp, (p) => v.priceToY(p), x1, maxW, -1, x0, this.opts.extendPoc ? v.width : x1);
+    else drawProfile(ctx, vp, (p) => v.priceToY(p), x0, maxW, 1, x0, this.opts.extendPoc ? v.width : x1);
   }
   distance(v: PaneView, x: number, y: number): number {
     if (this.points.length < 2) return Infinity;

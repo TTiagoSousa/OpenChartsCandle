@@ -61,6 +61,8 @@ const Chart_Pane = ({ paneId, area, hidden = false, theme, compact, active, onFo
     const t = createTerminal(el, {
       datafeed,
       storageKey: paneStorageKey(paneId),
+      // Os indicadores favoritos são os mesmos em todos os gráficos (e vão com a área de trabalho).
+      sharedStorageKey: 'candledesk.charts',
       timeframes: TIMEFRAME_IDS,
       theme: themeOf(initialTheme.current),
       // As barras de cima e de desenho são as da app (uma para todos os gráficos, como no TradingView).

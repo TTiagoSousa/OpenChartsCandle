@@ -350,6 +350,8 @@
     "favorite": "Favorito",
     "chartType": "Tipo de gráfico",
     "indicators": "Indicadores",
+    "favoriteIndicators": "Indicadores favoritos",
+    "noFavoriteIndicators": "Ainda não tens favoritos. No diálogo dos indicadores, carrega na estrela de um indicador.",
     "alert": "Alerta",
     "replay": "Replay",
     "undo": "Desfazer",

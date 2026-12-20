@@ -151,6 +151,32 @@ const Header_Toolbar = ({ connection, onSearch, onAlert, onSettings }: Props) =>
         <Svg_Icon name="indicators" size={22} />
         <span>{t('toolbar.indicators')}</span>
       </button>
+      <Popover
+        button={(open, toggle) => (
+          <button className={`hb icon ${open ? 'open' : ''}`} onClick={toggle} disabled={!term} title={t('toolbar.favoriteIndicators')}>
+            <Star size={16} />
+          </button>
+        )}
+      >
+        {(close) => (
+          <div className="type-menu">
+            {chart.favoriteIndicators.length === 0 && <p className="menu-empty">{t('toolbar.noFavoriteIndicators')}</p>}
+            {chart.favoriteIndicators.map((f) => (
+              <button
+                key={f.id}
+                className="menu-item"
+                onClick={() => {
+                  term?.addIndicatorById(f.id);
+                  close();
+                }}
+              >
+                <Svg_Icon name={f.id.startsWith('tool:') ? f.id.slice(5) : 'indicators'} size={22} />
+                {f.name}
+              </button>
+            ))}
+          </div>
+        )}
+      </Popover>
       <button className="hb labeled" onClick={onAlert} disabled={!chart.symbol} title={`${t('toolbar.alert')} (Alt+A)`}>
         <Svg_Icon name="alert" size={22} />
         <span>{t('toolbar.alert')}</span>

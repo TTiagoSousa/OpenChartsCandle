@@ -12,6 +12,8 @@ export interface ActiveChartState {
   canRedo: boolean;
   favoriteTimeframes: string[];
   favoriteTools: string[];
+  /** Indicadores favoritos (com nome), para o menu ao lado de "Indicadores". */
+  favoriteIndicators: { id: string; name: string }[];
   replay: boolean;
 }
 
@@ -25,6 +27,7 @@ const EMPTY: ActiveChartState = {
   canRedo: false,
   favoriteTimeframes: [],
   favoriteTools: [],
+  favoriteIndicators: [],
   replay: false,
 };
 
@@ -38,6 +41,7 @@ const snapshot = (t: Terminal): ActiveChartState => ({
   canRedo: t.canRedo,
   favoriteTimeframes: t.favoriteTimeframes,
   favoriteTools: t.favoriteTools,
+  favoriteIndicators: t.favoriteIndicatorChoices(),
   replay: t.replayActive,
 });
 
