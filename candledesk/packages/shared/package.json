@@ -1,6 +1,6 @@
 {
   "name": "@candledesk/shared",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "description": "Tipos, fontes de mercado (simulador, Binance, Bybit, OKX, Coinbase, MEXC, Bitget, Bitstamp, Hyperliquid, Yahoo Finance com Sina e Naver de reserva, Eastmoney com Tencent, Biquote, OANDA, Shinnytech) e o modelo da área de trabalho, partilhados pelo servidor, pelo admin e pela app.",
   "main": "./dist/cjs/index.js",

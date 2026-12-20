@@ -3,6 +3,13 @@
 As versões do CandleDesk (tags `candledesk-vX.Y.Z`). A secção de cada versão é usada como
 notas do release no GitHub e aparece na página Versões do admin.
 
+## 0.6.1
+
+- **Admin, página Versões**: a lista de versões já não fica vazia quando a API do GitHub recusa
+  (limite de 60 pedidos por hora por IP). O servidor passa a ler o feed das releases e o
+  CHANGELOG, que não contam para esse limite, e guarda a última lista em disco para depois de
+  um reinício.
+
 ## 0.6.0
 
 ### Indicadores
