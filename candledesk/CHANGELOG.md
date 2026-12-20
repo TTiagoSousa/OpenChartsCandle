@@ -3,6 +3,16 @@
 As versões do CandleDesk (tags `candledesk-vX.Y.Z`). A secção de cada versão é usada como
 notas do release no GitHub e aparece na página Versões do admin.
 
+## 0.5.1
+
+- **Modo servidor**: os futuros contínuos (ES1!, NQ1!, GC1!, CL1!, ZC1!, 6E1!…) voltam a abrir.
+  O servidor recusava símbolos com `!`, e também os da NSE com `&` (NSE:ARE&M), os da MEXC com
+  parênteses (GOLD(PAXG)USDT) e as moedas com nome em chinês: 74 símbolos no total. Uma
+  watchlist com um destes também deixava de receber cotações.
+- Atalhos para os painéis novos: Alt+D (Derivados), Alt+B (Livro de ordens) e Alt+P (Opções).
+- Livro de ordens da OKX: verifica o checksum quando a OKX o manda e pede outra fotografia se
+  não bater (hoje a OKX manda 0 e a verificação fica parada).
+
 ## 0.5.0
 
 ### Novos painéis (barra da direita)

@@ -1,6 +1,6 @@
 {
   "name": "candledesk",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "description": "Desktop charting terminal built on OpenChartsCandle, with a self-hosted server that keeps layouts, drawings, settings and API keys.",
   "workspaces": [

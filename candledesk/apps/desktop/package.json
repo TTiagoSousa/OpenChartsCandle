@@ -1,7 +1,7 @@
 {
   "name": "@candledesk/desktop",
   "productName": "CandleDesk",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "description": "CandleDesk: terminal de gráficos para Windows, com a biblioteca OpenChartsCandle.",
   "author": "Tiago Sousa",
